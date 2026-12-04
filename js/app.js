@@ -237,4 +237,147 @@
     clear(dmResult);
     dmBox.focus();
   });
+
+  // ---------------------------------------------------------------------------
+  // Approval explainer
+  // ---------------------------------------------------------------------------
+  var CalmApproval = window.CalmApproval;
+  var apBox = document.getElementById('ap-text');
+  var apResult = document.getElementById('ap-result');
+
+  // Invented examples. The spender address is made up; the checksum is real.
+  var EX_SPENDER = '0x9f2B7c41D8e06A53b1c4F7a20d9e8B3C65A14F70';
+  function padAddress(address) {
+    return '0'.repeat(24) + address.toLowerCase().replace(/^0x/, '');
+  }
+  var EX_UNLIMITED = '0x095ea7b3' + padAddress(EX_SPENDER) + 'f'.repeat(64);
+  var EX_NFT = '0xa22cb465' + padAddress(EX_SPENDER) + '0'.repeat(63) + '1';
+  var EX_PERMIT = JSON.stringify({
+    primaryType: 'Permit',
+    domain: {
+      name: 'Example Token',
+      chainId: 1,
+      verifyingContract: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
+    },
+    message: {
+      owner: '0x6B03d5e52bd30f86dAE3aa9C37D47c3b40dB9A4C',
+      spender: EX_SPENDER,
+      value: '1000000',
+      nonce: 0,
+      deadline: 1893456000
+    }
+  }, null, 2);
+
+  var AP_LEVEL_TEXT = {
+    high: '\uD83D\uDED1 ',
+    caution: '\u26A0\uFE0F ',
+    info: '\u2139\uFE0F ',
+    unknown: '\uD83D\uDED1 ',
+    error: '\u26A0\uFE0F '
+  };
+
+  function explainApproval() {
+    var analysis = CalmApproval.explain(apBox.value);
+    clear(apResult);
+    if (analysis.kind === 'empty') return;
+
+    var banner = el('div', 'status ' + analysis.level);
+    var prefix = AP_LEVEL_TEXT[analysis.level] || '';
+    banner.appendChild(el('p', 'status-title', prefix + analysis.title));
+    if (analysis.lines[0]) banner.appendChild(el('p', '', analysis.lines[0]));
+    apResult.appendChild(banner);
+
+    if (analysis.lines.length > 1) {
+      var list = el('ul', 'plain-list');
+      analysis.lines.slice(1).forEach(function (line) {
+        list.appendChild(el('li', '', line));
+      });
+      apResult.appendChild(list);
+    }
+
+    if (analysis.rows.length) {
+      apResult.appendChild(el('h3', '', 'What is inside'));
+      analysis.rows.forEach(function (row) {
+        apResult.appendChild(el('div', 'kv-label', row.label));
+        apResult.appendChild(el('div', 'kv-value', row.value));
+      });
+    }
+
+    var notes = el('div', 'note-box');
+    analysis.notes.forEach(function (note) {
+      notes.appendChild(el('p', '', note));
+    });
+    apResult.appendChild(notes);
+  }
+
+  document.getElementById('ap-check').addEventListener('click', explainApproval);
+  document.getElementById('ap-example-unlimited').addEventListener('click', function () {
+    apBox.value = EX_UNLIMITED;
+    explainApproval();
+  });
+  document.getElementById('ap-example-nft').addEventListener('click', function () {
+    apBox.value = EX_NFT;
+    explainApproval();
+  });
+  document.getElementById('ap-example-permit').addEventListener('click', function () {
+    apBox.value = EX_PERMIT;
+    explainApproval();
+  });
+  document.getElementById('ap-clear').addEventListener('click', function () {
+    apBox.value = '';
+    clear(apResult);
+    apBox.focus();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Tabs: with JavaScript, show one tool at a time. Hash links still work.
+  // Without JavaScript, every section stays visible and the nav just scrolls.
+  // ---------------------------------------------------------------------------
+  var PANEL_IDS = ['address-checker', 'dm-checker', 'approval-explainer', 'red-flags', 'tools'];
+
+  function showPanel(id) {
+    if (PANEL_IDS.indexOf(id) === -1) id = 'address-checker';
+    document.body.classList.add('tabbed');
+    PANEL_IDS.forEach(function (panelId) {
+      var panel = document.getElementById(panelId);
+      var selected = panelId === id;
+      if (panel) panel.hidden = !selected;
+    });
+    document.querySelectorAll('.tool-nav [role="tab"]').forEach(function (tab) {
+      var selected = tab.getAttribute('aria-controls') === id;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    var skip = document.querySelector('.skip-link');
+    if (skip) skip.setAttribute('href', '#' + id);
+  }
+
+  document.querySelectorAll('.tool-nav [role="tab"]').forEach(function (tab) {
+    tab.addEventListener('click', function (event) {
+      event.preventDefault();
+      var id = tab.getAttribute('aria-controls');
+      showPanel(id);
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      else location.hash = id;
+    });
+    tab.addEventListener('keydown', function (event) {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tool-nav [role="tab"]'));
+      var index = tabs.indexOf(tab);
+      var next = -1;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % tabs.length;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = tabs.length - 1;
+      if (next >= 0) {
+        event.preventDefault();
+        tabs[next].focus();
+        tabs[next].click();
+      }
+    });
+  });
+  window.addEventListener('hashchange', function () {
+    var id = location.hash.replace(/^#/, '');
+    if (PANEL_IDS.indexOf(id) !== -1) showPanel(id);
+  });
+  showPanel(location.hash.replace(/^#/, '') || 'address-checker');
 })();

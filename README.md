@@ -4,7 +4,8 @@ A free, tiny website with simple crypto safety checks, built by [@Promirexy](htt
 
 * **Address poisoning checker.** Paste the address you meant and the one you are about to send to. It flags lookalikes (same start and end, different middle) and highlights the characters that differ. Supports EVM, Bitcoin, Solana and Tron.
 * **Scam DM checker.** Paste a message and get a Low, Medium or High risk result with each red flag explained.
-* **Seed phrase and signing red flags.** A short plain words checklist.
+* **Approval explainer.** Paste transaction data or a signing request and get a plain words explanation of common actions (approve, including unlimited, setApprovalForAll, permit and Permit2). If the data is not one of those, the tool says it does not know. It never says a request is safe.
+* **Seed phrase and signing red flags.** A short plain words checklist, including a note on fake collab or sponsor offers.
 * **Trusted free tools.** Links to Revoke.cash, Etherscan's approval checker, Rabby, Honeypot.is, Token Sniffer, Chainabuse and the Famous Foxes revoker.
 
 ## The rules this project follows
@@ -35,7 +36,7 @@ You only need Node.js (any recent version).
 node tests/run.js
 ```
 
-You should see a list of `PASS` lines and `0 failed` at the end. The tests cover: a lookalike pair, an exact match, invalid addresses, valid samples for every chain, scam messages (High) and a normal message (Low).
+You should see a list of `PASS` lines and `0 failed` at the end. The tests cover: a lookalike pair, an exact match, invalid addresses, valid samples for every chain, scam messages (High), a normal message (Low), and the approval decoder (unlimited approve, limited approve, setApprovalForAll, a permit JSON request, and an unknown function code that must not be guessed).
 
 ## What is in each file
 
@@ -45,9 +46,10 @@ calm-in-chaos-toolkit/
 ├── css/
 │   └── style.css     The dark calm look. Colours are at the top of the file
 ├── js/
-│   ├── app.js        Glue code: reads the boxes, calls the checkers, draws results
+│   ├── app.js        Glue code: reads the boxes, calls the checkers, draws results, handles tabs
 │   ├── address.js    Address logic: detect the chain, validate, compare, find lookalikes
 │   ├── scamdm.js     Scam message rules and the risk score
+│   ├── approval.js   Approval explainer: decode common calldata and permit JSON
 │   ├── keccak.js     Keccak 256 hash (needed for the Ethereum EIP 55 checksum)
 │   └── sha256.js     SHA 256 hash (needed for Bitcoin and Tron checksums)
 ├── tests/
@@ -56,7 +58,7 @@ calm-in-chaos-toolkit/
 └── README.md         This file
 ```
 
-**The big idea:** the "thinking" lives in `address.js` and `scamdm.js`. They contain no page code (no `document`, no buttons), so they run in the browser and in Node, which is how the tests can check them. `app.js` is the only file that touches the page.
+**The big idea:** the "thinking" lives in `address.js`, `scamdm.js` and `approval.js`. They contain no page code (no `document`, no buttons), so they run in the browser and in Node, which is how the tests can check them. `app.js` is the only file that touches the page.
 
 ### Good first changes to practise JavaScript
 
@@ -65,6 +67,7 @@ calm-in-chaos-toolkit/
 * In `address.js`, change `LOOKALIKE_MIN_EDGE` (how many matching characters at each end count as a lookalike).
 * In `style.css`, change the colours in the `:root` block.
 * Add another tool card to the "Trusted free tools" list in `index.html`.
+* In `approval.js`, you can add another known function to the `CALLS` list, then add a test for it. If you do not recognise something, leave it as `unknown`.
 
 ### How the checks work, in short
 
@@ -74,6 +77,7 @@ calm-in-chaos-toolkit/
 * **Solana:** base58 that decodes to exactly 32 bytes. Solana addresses have no checksum, so we can only check the format.
 * **Lookalike:** two different valid addresses on the same chain that share at least 3 characters at the start and 3 at the end (not counting the fixed `0x` or `bc1` start).
 * **Scam DM score:** each matching rule adds points. 5 or more is High, 3 or 4 is Medium, below that is Low. Low never means safe.
+* **Approvals:** the first 8 hex characters after `0x` are the function code (the first 4 bytes of keccak256 of the Solidity signature). Known codes are explained in plain words. Anything else comes back as `unknown`. Signing requests in JSON are read by their `primaryType` (Permit, Permit2, and a few marketplace orders). The tool never says a request is safe.
 
 ## Put it online for free
 
@@ -97,7 +101,7 @@ Both options also let you connect your own domain later.
 
 ## Honest limits
 
-These tools are aids, not guarantees. They check formats, checksums and common scam patterns. They cannot prove an address, message, link or contract is safe, and they will miss new tricks. A clean result never means safe.
+These tools are aids, not guarantees. They check formats, checksums and common scam patterns, and they explain a short list of well known contract calls. They cannot prove an address, message, link, approval or contract is safe, and they will miss new tricks. A clean result never means safe.
 
 ## Licence
 

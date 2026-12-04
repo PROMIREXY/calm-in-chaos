@@ -24,7 +24,7 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; overflow-x: hidden; }
 
 body {
   margin: 0;
@@ -33,9 +33,10 @@ body {
   font-family: var(--sans);
   font-size: 1rem;
   line-height: 1.6;
+  overflow-x: hidden;
 }
 
-.wrap { width: 100%; max-width: 860px; margin: 0 auto; padding: 0 1rem; }
+.wrap { width: 100%; max-width: 860px; margin: 0 auto; padding: 0 1rem; min-width: 0; }
 
 a { color: var(--accent); }
 a:hover { text-decoration-thickness: 2px; }
@@ -67,18 +68,22 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, summary:focus-vis
 }
 
 /* Tool menu: scrolls sideways on small phones */
-.tool-nav { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.9rem; }
+.tool-nav { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.9rem; max-width: 100%; }
 .tool-nav a {
   flex: 0 0 auto; padding: 0.5rem 0.9rem; border: 1px solid var(--border); border-radius: 999px;
   background: var(--panel); color: var(--text); text-decoration: none; font-size: 0.95rem; white-space: nowrap;
 }
 .tool-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.tool-nav a[aria-selected="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-dark); }
+
+/* With JavaScript, only the active tool is shown. Without it, every section stays visible. */
+body.tabbed .tool-panel[hidden] { display: none; }
 
 /* ---------- Cards ---------- */
 main.wrap { padding-top: 1.25rem; padding-bottom: 1rem; }
 .card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 1.1rem; margin-bottom: 1.25rem;
+  padding: 1.1rem; margin-bottom: 1.25rem; min-width: 0; overflow-wrap: anywhere;
 }
 .card h2 { margin: 0 0 0.5rem; font-size: 1.3rem; }
 .card h3 { margin: 1.2rem 0 0.4rem; font-size: 1.05rem; color: var(--accent); }
@@ -113,7 +118,7 @@ textarea::placeholder { color: #8396ab; }
   padding: 0.9rem 1rem; border-radius: 12px; border: 2px solid; margin-bottom: 0.9rem;
 }
 .status .status-title { margin: 0; font-size: 1.15rem; font-weight: 800; }
-.status p { margin: 0.35rem 0 0; }
+.status p { margin: 0.35rem 0 0; overflow-wrap: anywhere; word-break: break-word; }
 /* Each status uses colour AND a word/icon in the text, never colour alone */
 .status.exact     { background: #12301f; border-color: var(--good); }
 .status.lookalike { background: #3a1517; border-color: var(--bad); }
@@ -123,6 +128,10 @@ textarea::placeholder { color: #8396ab; }
 .status.low       { background: #12301f; border-color: var(--good); }
 .status.medium    { background: #392c10; border-color: var(--warn); }
 .status.high      { background: #3a1517; border-color: var(--bad); }
+.status.caution   { background: #392c10; border-color: var(--warn); }
+.status.info      { background: var(--accent-dark); border-color: var(--accent); }
+.status.unknown   { background: #3a1517; border-color: var(--bad); }
+.status.error     { background: #392c10; border-color: var(--warn); }
 
 .addr-block { margin-bottom: 0.8rem; }
 .addr-label { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.2rem; }
@@ -151,7 +160,9 @@ textarea::placeholder { color: #8396ab; }
 .flag p { margin: 0.25rem 0; }
 .flag .found { font-size: 0.9rem; color: var(--muted); }
 .flag .found q { color: var(--text); font-family: var(--mono); font-size: 0.85rem; }
-.note-box { border: 1px dashed var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; color: var(--muted); font-size: 0.95rem; }
+.note-box { border: 1px dashed var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+.note-box p { margin: 0 0 0.6rem; }
+.note-box p:last-child { margin: 0; }
 
 /* ---------- Lists ---------- */
 .explainer { margin-top: 1.2rem; border-top: 1px solid var(--border); padding-top: 0.8rem; }
@@ -190,3 +201,18 @@ textarea::placeholder { color: #8396ab; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Approval explainer: teaching rows and decoded fields */
+.decode-row, .kv-value {
+  font-family: var(--mono); font-size: 0.95rem; word-break: break-all; overflow-wrap: anywhere;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.7rem 0.85rem; margin: 0.35rem 0 0.7rem; line-height: 1.6;
+}
+.decode-tag, .kv-label {
+  display: inline-block; margin-right: 0.4rem; padding: 0 0.5rem; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;
+  font-family: var(--sans);
+}
+.decode-row code { font-family: var(--mono); font-size: 0.9rem; }
+.decode-note { margin-top: 0.75rem; }
+.kv-label { display: block; margin: 0.7rem 0 0.15rem; width: fit-content; }

@@ -1,4 +1,4 @@
-# 🧘‍♂️ Calm in chaos · Crypto safety toolkit
+# Calm in chaos 🧘‍♂️ · Crypto safety toolkit
 
 A free, tiny website with simple crypto safety checks, built by [@Promirexy](https://x.com/Promirexy).
 

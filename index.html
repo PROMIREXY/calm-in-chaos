@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calm in chaos · Crypto safety toolkit</title>
+  <meta name="description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, signing red flags and trusted free tools. No wallet connection, no tracking.">
+  <meta name="theme-color" content="#0e1621">
+
+  <!--
+    Content Security Policy: a promise to the visitor, enforced by the browser.
+    It only allows scripts and styles from this very site and BLOCKS every network
+    request (connect-src 'none'). So even by mistake, this page cannot send
+    anything you paste to another server.
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+
+  <!-- A tiny inline icon so the browser does not look for a favicon file -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1621'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%235ad1c0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#address-checker">Skip to the tools</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Calm in chaos · Crypto safety toolkit</h1>
+      <p class="tagline">Free checks to run before you send, sign or reply.</p>
+      <p class="privacy-pill">
+        <span aria-hidden="true">&#128274;</span>
+        Everything runs in your browser. What you paste never leaves this page. No wallet connection, no sign up, no tracking.
+      </p>
+    </div>
+    <nav class="wrap tool-nav" aria-label="Tools">
+      <a href="#address-checker">Address checker</a>
+      <a href="#dm-checker">Scam DM checker</a>
+      <a href="#red-flags">Red flags</a>
+      <a href="#tools">Trusted tools</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ===================================================================
+         TOOL 1: Address poisoning checker
+         =================================================================== -->
+    <section id="address-checker" class="card" aria-labelledby="address-title">
+      <h2 id="address-title">Address poisoning checker</h2>
+      <p class="lead">
+        Paste the address you meant to send to, and the one you are about to send to.
+        We flag lookalikes where the start and end match but the middle is different.
+        Works for EVM chains, Bitcoin, Solana and Tron.
+      </p>
+
+      <div class="field">
+        <label for="addr-meant">Address you meant (from your saved contact or the person you trust)</label>
+        <textarea id="addr-meant" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x..."></textarea>
+      </div>
+      <div class="field">
+        <label for="addr-target">Address you are about to send to</label>
+        <textarea id="addr-target" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x..."></textarea>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="addr-check" class="btn primary">Check addresses</button>
+        <button type="button" id="addr-example-evm" class="btn">Try an EVM example</button>
+        <button type="button" id="addr-example-sol" class="btn">Try a Solana example</button>
+        <button type="button" id="addr-clear" class="btn ghost">Clear</button>
+      </div>
+
+      <!-- The result is built here by js/app.js. aria-live lets screen readers announce it. -->
+      <div id="addr-result" class="result" aria-live="polite"></div>
+
+      <details class="explainer" open>
+        <summary>How address poisoning works</summary>
+        <p>
+          Wallets and explorers often show only the first and last few characters of an address, like 0x6B03…9A4C.
+          A scammer generates a lookalike address that matches those characters and sends you a tiny or zero value
+          transaction. Now their address sits in your transaction history right next to the real one.
+          Later you copy it from history, thinking it is the one you used before, and your funds go to the scammer.
+          Transfers on a blockchain cannot be reversed.
+        </p>
+        <h3>How to avoid it</h3>
+        <ul class="plain-list">
+          <li>Copy addresses from your saved contacts or address book, never from your transaction history.</li>
+          <li>Check the whole address, not just the first and last few characters.</li>
+          <li>Send a small test amount first when the value is large, and confirm it arrived.</li>
+          <li>Ignore and never interact with tiny unexpected transfers from unknown addresses.</li>
+          <li>Ask the receiver to confirm their address on a second channel you already trust.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- ===================================================================
+         TOOL 2: Scam DM checker
+         =================================================================== -->
+    <section id="dm-checker" class="card" aria-labelledby="dm-title">
+      <h2 id="dm-title">Scam DM checker</h2>
+      <p class="lead">
+        Paste a message you received. We look for the common tricks scammers use and explain each one.
+        This is a set of simple rules, so it can miss new scripts.
+      </p>
+
+      <div class="field">
+        <label for="dm-text">Message to check</label>
+        <textarea id="dm-text" rows="6" spellcheck="false" placeholder="Paste the message here"></textarea>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="dm-check" class="btn primary">Check message</button>
+        <button type="button" id="dm-example" class="btn">Try a scam example</button>
+        <button type="button" id="dm-clear" class="btn ghost">Clear</button>
+      </div>
+
+      <div id="dm-result" class="result" aria-live="polite"></div>
+    </section>
+
+    <!-- ===================================================================
+         TOOL 3: Seed phrase and signing red flags
+         =================================================================== -->
+    <section id="red-flags" class="card" aria-labelledby="flags-title">
+      <h2 id="flags-title">Seed phrase and signing red flags</h2>
+
+      <h3>Your seed phrase and private key</h3>
+      <ul class="check-list">
+        <li><strong>Never type your seed phrase into a website, a chat, a form or an app</strong> other than your own wallet when you restore it yourself, on a device you trust.</li>
+        <li><strong>Nobody needs it.</strong> Support, admins, exchanges, project teams and "recovery experts" never have a reason to ask.</li>
+        <li><strong>No screenshots, no cloud notes, no email.</strong> Write it on paper or metal and keep it offline.</li>
+        <li><strong>"Validate", "sync" or "rectify" your wallet is a trap.</strong> Wallets do not need this.</li>
+        <li><strong>A hardware wallet never asks for your phrase on a computer.</strong> If it does, stop.</li>
+      </ul>
+
+      <h3>Before you sign anything</h3>
+      <ul class="check-list">
+        <li><strong>Blind signing.</strong> If you cannot read what the request does in plain words, do not sign. Prefer wallets that simulate and explain the result.</li>
+        <li><strong>Permit and Permit2 signatures.</strong> These cost no gas and show no transaction, yet they can let someone spend your tokens later. Treat them like an approval.</li>
+        <li><strong>setApprovalForAll.</strong> This hands over every NFT you own in a collection. Only approve it for a marketplace you chose yourself.</li>
+        <li><strong>Unlimited approvals.</strong> Set a specific amount where the wallet lets you, and revoke approvals you no longer use.</li>
+        <li><strong>eth_sign and raw hash signing.</strong> You are signing data you cannot read. It can be a disguised transaction. If a site asks for it, leave.</li>
+        <li><strong>On Solana,</strong> be wary of requests to change an account owner or authority. They can give away control of your tokens.</li>
+        <li><strong>Check your hardware wallet screen.</strong> The address and amount on the device must match what you expect.</li>
+        <li><strong>Pressure plus a signature request is a red alert.</strong> A DM, a countdown and a "sign now" button together are a classic drainer pattern.</li>
+        <li><strong>Use a separate wallet for risky things.</strong> Keep a small wallet for new sites and mints, and your savings elsewhere.</li>
+      </ul>
+    </section>
+
+    <!-- ===================================================================
+         TOOL 4: Trusted free tools
+         =================================================================== -->
+    <section id="tools" class="card" aria-labelledby="tools-title">
+      <h2 id="tools-title">Trusted free tools</h2>
+      <p class="lead">
+        Well known free tools that help you check approvals, tokens and scam reports.
+        These links open other websites that we do not control, and we earn nothing from them.
+        Links last reviewed December 2026.
+      </p>
+
+      <ul class="tool-grid">
+        <li>
+          <a class="tool-card" href="https://revoke.cash" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Revoke.cash</span>
+            <span class="tool-tag">EVM chains</span>
+            <span class="tool-desc">See which apps can spend your tokens and cancel approvals you no longer need.</span>
+            <span class="tool-url">revoke.cash</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://etherscan.io/tokenapprovalchecker" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Etherscan token approval checker</span>
+            <span class="tool-tag">Ethereum</span>
+            <span class="tool-desc">Review and revoke token approvals straight from the Ethereum block explorer.</span>
+            <span class="tool-url">etherscan.io/tokenapprovalchecker</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://rabby.io" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Rabby</span>
+            <span class="tool-tag">Wallet</span>
+            <span class="tool-desc">A free wallet that previews what a transaction does and warns about risky approvals before you sign.</span>
+            <span class="tool-url">rabby.io</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://honeypot.is" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Honeypot.is</span>
+            <span class="tool-tag">Token check</span>
+            <span class="tool-desc">Test whether a token can actually be sold, before you buy something you cannot exit.</span>
+            <span class="tool-url">honeypot.is</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://tokensniffer.com" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Token Sniffer</span>
+            <span class="tool-tag">Token check</span>
+            <span class="tool-desc">Automatic scans that look for scam token patterns in a contract.</span>
+            <span class="tool-url">tokensniffer.com</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://www.chainabuse.com" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Chainabuse</span>
+            <span class="tool-tag">Scam reports</span>
+            <span class="tool-desc">Search and file public scam reports for addresses and websites.</span>
+            <span class="tool-url">chainabuse.com</span>
+          </a>
+        </li>
+        <li>
+          <a class="tool-card" href="https://famousfoxes.com/revoker" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name">Famous Foxes revoker</span>
+            <span class="tool-tag">Solana</span>
+            <span class="tool-desc">Find and remove token delegations on your Solana wallet.</span>
+            <span class="tool-url">famousfoxes.com/revoker</span>
+          </a>
+        </li>
+      </ul>
+      <p class="small">Tip: check the address bar after each click, and bookmark the tools you use so you never need a link from a stranger.</p>
+    </section>
+
+    <!-- ===================================================================
+         Privacy and disclaimer
+         =================================================================== -->
+    <section class="card" aria-labelledby="about-title">
+      <h2 id="about-title">Privacy and honest limits</h2>
+      <ul class="plain-list">
+        <li><strong>Private by design.</strong> All checks run in your browser. This site has no server for your data, no analytics, no cookies and no ads. You can disconnect from the internet after the page loads and it still works.</li>
+        <li><strong>Aids, not guarantees.</strong> These tools help you spot common problems. They cannot prove an address, a message, a link or a contract is safe, and a clean result does not mean safe. You are responsible for your own funds. This is not financial or legal advice.</li>
+        <li><strong>Never share your seed phrase or private key</strong> with anyone, including here. This site never asks for them.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://x.com/Promirexy" target="_blank" rel="noopener noreferrer">@Promirexy</a></p>
+      <p class="small">Calm in chaos. Free to use and open to read. Check twice, send once.</p>
+    </div>
+  </footer>
+
+  <!--
+    Scripts load in this order. The helpers come first because address.js needs them.
+    We load plain files from this site only (no outside code).
+  -->
+  <script src="js/keccak.js"></script>
+  <script src="js/sha256.js"></script>
+  <script src="js/address.js"></script>
+  <script src="js/scamdm.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

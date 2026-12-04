@@ -12,6 +12,7 @@ const Keccak = require('../js/keccak.js');
 const Sha256 = require('../js/sha256.js');
 const Address = require('../js/address.js');
 const ScamDm = require('../js/scamdm.js');
+const Approval = require('../js/approval.js');
 
 let passed = 0;
 let failed = 0;
@@ -194,6 +195,124 @@ test('every result carries the "no flags does not mean safe" note', () => {
 test('flags list says which words triggered them', () => {
   const result = ScamDm.analyzeMessage('Please send your seed phrase');
   assert.ok(result.flags[0].evidence.join(' ').toLowerCase().includes('seed phrase'));
+});
+
+
+// ---------------------------------------------------------------------------
+console.log('\nApproval explainer');
+// ---------------------------------------------------------------------------
+const SPENDER = '0x9f2B7c41D8e06A53b1c4F7a20d9e8B3C65A14F70';
+function padAddress(address) {
+  return '0'.repeat(24) + address.toLowerCase().replace(/^0x/, '');
+}
+function padUint(value) {
+  return BigInt(value).toString(16).padStart(64, '0');
+}
+const UNLIMITED_APPROVE = '0x095ea7b3' + padAddress(SPENDER) + 'f'.repeat(64);
+const LIMITED_APPROVE = '0x095ea7b3' + padAddress(SPENDER) + padUint(1000000);
+const APPROVAL_FOR_ALL = '0xa22cb465' + padAddress(SPENDER) + '0'.repeat(63) + '1';
+const UNKNOWN_SELECTOR = '0x12345678' + padAddress(SPENDER) + padUint(1);
+const PERMIT_JSON = {
+  primaryType: 'Permit',
+  domain: { name: 'Example Token', chainId: 1, verifyingContract: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+  message: {
+    owner: '0x6B03d5e52bd30f86dAE3aa9C37D47c3b40dB9A4C',
+    spender: SPENDER,
+    value: '1000000',
+    nonce: 0,
+    deadline: 1893456000
+  }
+};
+
+test('unlimited approve is flagged as unlimited, not as safe', () => {
+  const result = Approval.explain(UNLIMITED_APPROVE);
+  assert.strictEqual(result.kind, 'approve');
+  assert.strictEqual(result.recognized, true);
+  assert.strictEqual(result.unlimited, true);
+  assert.strictEqual(result.level, 'high');
+  assert.match(result.title, /Unlimited/i);
+  assert.match(result.lines.join(' '), /9f2B7c41D8e06A53b1c4F7a20d9e8B3C65A14F70/i);
+  assert.doesNotMatch(result.title + ' ' + result.lines.join(' '), /\bsafe\b/i);
+  assert.match(result.notes.join(' '), /never says a request is safe/i);
+});
+
+test('limited approve is recognised and not called unlimited', () => {
+  const result = Approval.explain(LIMITED_APPROVE);
+  assert.strictEqual(result.kind, 'approve');
+  assert.strictEqual(result.recognized, true);
+  assert.strictEqual(result.unlimited, false);
+  assert.strictEqual(result.level, 'caution');
+  assert.match(result.lines.join(' '), /1000000 raw units/);
+  assert.doesNotMatch(result.title, /Unlimited/i);
+  assert.doesNotMatch(result.title + ' ' + result.lines.join(' '), /\bsafe\b/i);
+});
+
+test('setApprovalForAll true is a high risk NFT operator grant', () => {
+  const result = Approval.explain(APPROVAL_FOR_ALL);
+  assert.strictEqual(result.kind, 'setApprovalForAll');
+  assert.strictEqual(result.recognized, true);
+  assert.strictEqual(result.level, 'high');
+  assert.strictEqual(result.args[1].value, true);
+  assert.match(result.title, /ALL your NFTs/i);
+  assert.doesNotMatch(result.title + ' ' + result.lines.join(' '), /\bsafe\b/i);
+});
+
+test('permit JSON is explained as a spending permission by signature', () => {
+  const fromObject = Approval.explain(PERMIT_JSON);
+  const fromString = Approval.explain(JSON.stringify(PERMIT_JSON));
+  assert.strictEqual(fromObject.kind, 'permit');
+  assert.strictEqual(fromString.kind, 'permit');
+  assert.strictEqual(fromObject.recognized, true);
+  assert.strictEqual(fromObject.unlimited, false);
+  assert.strictEqual(fromObject.level, 'caution');
+  assert.match(fromObject.lines.join(' '), /1000000 raw units/);
+  assert.match(fromObject.title + ' ' + fromObject.lines.join(' '), /signature/i);
+  assert.doesNotMatch(fromObject.title + ' ' + fromObject.lines.join(' '), /\bsafe\b/i);
+});
+
+test('unknown selector returns unknown, and does not guess a name', () => {
+  const result = Approval.explain(UNKNOWN_SELECTOR);
+  assert.strictEqual(result.kind, 'unknown');
+  assert.strictEqual(result.recognized, false);
+  assert.strictEqual(result.selector, '12345678');
+  assert.match(result.title, /Unknown/i);
+  assert.doesNotMatch(result.title + ' ' + result.lines.join(' '), /\b(approve|transfer|permit|guess)\b/i);
+  assert.match(result.lines.join(' '), /0x12345678/);
+});
+
+test('approve of zero is described as a cancel, still not called safe', () => {
+  const result = Approval.explain('0x095ea7b3' + padAddress(SPENDER) + padUint(0));
+  assert.strictEqual(result.kind, 'approve');
+  assert.strictEqual(result.level, 'info');
+  assert.strictEqual(result.unlimited, false);
+  assert.match(result.title, /zero/i);
+  assert.doesNotMatch((result.title + ' ' + result.lines.join(' ')).toLowerCase(), /\bsafe\b/);
+});
+
+test('unrecognised typed data returns unknown, not a guess', () => {
+  const result = Approval.explain({ primaryType: 'MysteryAction', message: { foo: 1 } });
+  assert.strictEqual(result.kind, 'unknown');
+  assert.strictEqual(result.recognized, false);
+  assert.match(result.lines.join(' '), /MysteryAction/);
+  assert.match(result.lines.join(' '), /will not guess/i);
+});
+
+test('malformed hex returns an error, not a guess', () => {
+  const result = Approval.explain('0x095ea7b3zzzz');
+  assert.strictEqual(result.kind, 'error');
+  assert.ok(result.error.length > 0);
+});
+
+test('function selectors match keccak of the Solidity signatures', () => {
+  const expected = {
+    '095ea7b3': 'approve(address,uint256)',
+    'a22cb465': 'setApprovalForAll(address,bool)',
+    'd505accf': 'permit(address,address,uint256,uint256,uint8,bytes32,bytes32)'
+  };
+  Object.keys(expected).forEach((selector) => {
+    assert.strictEqual(Keccak.keccak256Hex(expected[selector]).slice(0, 8), selector);
+    assert.strictEqual(Approval.CALLS[selector].sig, expected[selector]);
+  });
 });
 
 // ---------------------------------------------------------------------------

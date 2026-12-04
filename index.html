@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calm in chaos · Crypto safety toolkit</title>
-  <meta name="description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, signing red flags and trusted free tools. No wallet connection, no tracking.">
+  <meta name="description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, signing red flags and trusted free tools. No wallet connection, no tracking.">
   <meta name="theme-color" content="#0e1621">
 
   <!--
@@ -32,11 +32,12 @@
         Everything runs in your browser. What you paste never leaves this page. No wallet connection, no sign up, no tracking.
       </p>
     </div>
-    <nav class="wrap tool-nav" aria-label="Tools">
-      <a href="#address-checker">Address checker</a>
-      <a href="#dm-checker">Scam DM checker</a>
-      <a href="#red-flags">Red flags</a>
-      <a href="#tools">Trusted tools</a>
+    <nav class="wrap tool-nav" aria-label="Tools" role="tablist">
+      <a href="#address-checker" role="tab" aria-selected="true" aria-controls="address-checker" id="tab-address">Address checker</a>
+      <a href="#dm-checker" role="tab" aria-selected="false" aria-controls="dm-checker" id="tab-dm">Scam DM checker</a>
+      <a href="#approval-explainer" role="tab" aria-selected="false" aria-controls="approval-explainer" id="tab-approval">Approval explainer</a>
+      <a href="#red-flags" role="tab" aria-selected="false" aria-controls="red-flags" id="tab-flags">Red flags</a>
+      <a href="#tools" role="tab" aria-selected="false" aria-controls="tools" id="tab-tools">Trusted tools</a>
     </nav>
   </header>
 
@@ -45,7 +46,7 @@
     <!-- ===================================================================
          TOOL 1: Address poisoning checker
          =================================================================== -->
-    <section id="address-checker" class="card" aria-labelledby="address-title">
+    <section id="address-checker" class="card tool-panel" role="tabpanel" aria-labelledby="address-title">
       <h2 id="address-title">Address poisoning checker</h2>
       <p class="lead">
         Paste the address you meant to send to, and the one you are about to send to.
@@ -95,7 +96,7 @@
     <!-- ===================================================================
          TOOL 2: Scam DM checker
          =================================================================== -->
-    <section id="dm-checker" class="card" aria-labelledby="dm-title">
+    <section id="dm-checker" class="card tool-panel" role="tabpanel" aria-labelledby="dm-title">
       <h2 id="dm-title">Scam DM checker</h2>
       <p class="lead">
         Paste a message you received. We look for the common tricks scammers use and explain each one.
@@ -116,10 +117,63 @@
       <div id="dm-result" class="result" aria-live="polite"></div>
     </section>
 
+
     <!-- ===================================================================
-         TOOL 3: Seed phrase and signing red flags
+         TOOL 3: Approval explainer
          =================================================================== -->
-    <section id="red-flags" class="card" aria-labelledby="flags-title">
+    <section id="approval-explainer" class="card tool-panel" role="tabpanel" aria-labelledby="approval-title">
+      <h2 id="approval-title">Approval explainer</h2>
+      <p class="lead">
+        Paste the data from a wallet popup, or a signing request in JSON.
+        We tell you in plain words what you would be agreeing to.
+        We only explain common actions. For anything else, we say so instead of guessing.
+        This tool never says a request is safe.
+      </p>
+
+      <div class="field">
+        <label for="ap-text">Transaction data (starts with 0x) or signing request (JSON)</label>
+        <textarea id="ap-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x095ea7b3..."></textarea>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="ap-check" class="btn primary">Explain it</button>
+        <button type="button" id="ap-example-unlimited" class="btn">Try an unlimited approval</button>
+        <button type="button" id="ap-example-nft" class="btn">Try an NFT approval</button>
+        <button type="button" id="ap-example-permit" class="btn">Try a permit signature</button>
+        <button type="button" id="ap-clear" class="btn ghost">Clear</button>
+      </div>
+
+      <div id="ap-result" class="result" aria-live="polite"></div>
+
+      <details class="explainer" open>
+        <summary>Where to find this data</summary>
+        <p>
+          Most wallets have a Data, Hex or Details tab on the confirmation screen.
+          For signing requests, look for the message details.
+          If your wallet shows nothing readable at all, that is a warning in itself.
+          Consider a wallet that previews what a request does.
+        </p>
+      </details>
+      <details class="explainer">
+        <summary>How to read transaction data</summary>
+        <p>
+          Every contract call is a 4 byte function code followed by 32 byte blocks, one per argument.
+          Each block is 64 hex characters. Here is an unlimited approval, split up:
+        </p>
+        <div class="decode-row"><span class="decode-tag">function code</span> <code>095ea7b3</code> (approve)</div>
+        <div class="decode-row"><span class="decode-tag">block 1</span> <code>000000000000000000000000</code> + the 40 character spender address</div>
+        <div class="decode-row"><span class="decode-tag">block 2</span> <code>ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff</code> (the largest number possible, so unlimited)</div>
+        <p class="small decode-note">
+          In Solidity, the function code is the first 4 bytes of the keccak256 hash of the function signature, such as approve(address,uint256).
+          This tool does that decoding in plain JavaScript.
+        </p>
+      </details>
+    </section>
+
+    <!-- ===================================================================
+         TOOL 4: Seed phrase and signing red flags
+         =================================================================== -->
+    <section id="red-flags" class="card tool-panel" role="tabpanel" aria-labelledby="flags-title">
       <h2 id="flags-title">Seed phrase and signing red flags</h2>
 
       <h3>Your seed phrase and private key</h3>
@@ -143,12 +197,18 @@
         <li><strong>Pressure plus a signature request is a red alert.</strong> A DM, a countdown and a "sign now" button together are a classic drainer pattern.</li>
         <li><strong>Use a separate wallet for risky things.</strong> Keep a small wallet for new sites and mints, and your savings elsewhere.</li>
       </ul>
+
+      <h3>If you get a collab or sponsor offer</h3>
+      <ul class="check-list">
+        <li><strong>Never run code, install an app or join a call through a link a stranger sent.</strong> Fake sponsors use this to steal wallets and browser logins.</li>
+        <li><strong>Confirm the project from its official website and account,</strong> not from the person who messaged you.</li>
+      </ul>
     </section>
 
     <!-- ===================================================================
          TOOL 4: Trusted free tools
          =================================================================== -->
-    <section id="tools" class="card" aria-labelledby="tools-title">
+    <section id="tools" class="card tool-panel" role="tabpanel" aria-labelledby="tools-title">
       <h2 id="tools-title">Trusted free tools</h2>
       <p class="lead">
         Well known free tools that help you check approvals, tokens and scam reports.
@@ -233,6 +293,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>Built by <a href="https://x.com/Promirexy" target="_blank" rel="noopener noreferrer">@Promirexy</a></p>
+      <p class="small">Rule based checks can miss things, and nothing here is financial advice.</p>
       <p class="small">Calm in chaos. Free to use and open to read. Check twice, send once.</p>
     </div>
   </footer>
@@ -245,6 +306,7 @@
   <script src="js/sha256.js"></script>
   <script src="js/address.js"></script>
   <script src="js/scamdm.js"></script>
+  <script src="js/approval.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

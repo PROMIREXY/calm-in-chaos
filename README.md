@@ -6,7 +6,7 @@ A free, tiny website with simple crypto safety checks, built by [@Promirexy](htt
 * **Scam DM checker.** Paste a message and get a Low, Medium or High risk result with each red flag explained.
 * **Approval explainer.** Paste transaction data or a signing request and get a plain words explanation of common actions (approve, including unlimited, setApprovalForAll, permit and Permit2). If the data is not one of those, the tool says it does not know. It never says a request is safe.
 * **Seed phrase and signing red flags.** A short plain words checklist, including a note on fake collab or sponsor offers.
-* **Trusted free tools.** Links to Revoke.cash, Etherscan's approval checker, Rabby, Honeypot.is, Token Sniffer, Chainabuse and the Famous Foxes revoker.
+* **Trusted free tools.** Links to Revoke.cash, Etherscan's approval checker, Rabby, Honeypot.is, Token Sniffer, Tok{In} by Dedaub, Chainabuse and the Famous Foxes revoker.
 
 ## The rules this project follows
 

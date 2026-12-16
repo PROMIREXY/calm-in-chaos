@@ -330,13 +330,157 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Paste checks (logic in paste-checks.js). Every result uses the same shape:
+  // { level, title, lines, rows, flags, notes }. Keys and secrets are already
+  // masked by paste-checks.js, and we only ever draw text with textContent.
+  // ---------------------------------------------------------------------------
+  var CalmPasteChecks = window.CalmPasteChecks;
+
+  var PASTE_ICON = {
+    high: '\uD83D\uDED1 ',
+    caution: '\u26A0\uFE0F ',
+    info: '\u2139\uFE0F ',
+    error: '\u26A0\uFE0F '
+  };
+
+  function drawPasteResult(container, result) {
+    clear(container);
+    if (!result || result.empty) return;
+
+    var banner = el('div', 'status ' + (PASTE_ICON[result.level] ? result.level : 'info'));
+    banner.appendChild(el('p', 'status-title', (PASTE_ICON[result.level] || '') + result.title));
+    if (result.lines[0]) banner.appendChild(el('p', '', result.lines[0]));
+    container.appendChild(banner);
+
+    if (result.lines.length > 1) {
+      var list = el('ul', 'plain-list');
+      result.lines.slice(1).forEach(function (line) { list.appendChild(el('li', '', line)); });
+      container.appendChild(list);
+    }
+
+    if (result.flags.length) {
+      container.appendChild(el('h3', '', 'Red flags found (' + result.flags.length + ')'));
+      result.flags.forEach(function (flag) {
+        var card = el('div', 'flag' + (flag.strong ? ' strong' : ''));
+        card.appendChild(el('h3', '', flag.title));
+        card.appendChild(el('p', '', flag.why));
+        if (flag.evidence.length) {
+          var found = el('p', 'found', 'Found: ');
+          flag.evidence.forEach(function (item, index) {
+            if (index > 0) found.appendChild(document.createTextNode(', '));
+            found.appendChild(el('q', '', item));
+          });
+          card.appendChild(found);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    if (result.rows.length) {
+      container.appendChild(el('h3', '', 'What is inside'));
+      result.rows.forEach(function (row) {
+        container.appendChild(el('div', 'kv-label', row.label));
+        container.appendChild(el('div', 'kv-value', row.value));
+      });
+    }
+
+    if (result.notes.length) {
+      var notes = el('div', 'note-box');
+      result.notes.forEach(function (note) { notes.appendChild(el('p', '', note)); });
+      container.appendChild(notes);
+    }
+  }
+
+  // Wire one tool: a text box, a check button, example buttons and a clear button.
+  function wirePasteTool(prefix, analyse, examples) {
+    var box = document.getElementById(prefix + '-text');
+    var out = document.getElementById(prefix + '-result');
+    if (!box || !out) return;
+    function run() { drawPasteResult(out, analyse(box.value)); }
+    document.getElementById(prefix + '-check').addEventListener('click', run);
+    Object.keys(examples).forEach(function (buttonId) {
+      document.getElementById(buttonId).addEventListener('click', function () {
+        box.value = examples[buttonId];
+        run();
+      });
+    });
+    document.getElementById(prefix + '-clear').addEventListener('click', function () {
+      box.value = '';
+      clear(out);
+      box.focus();
+    });
+  }
+
+  // Examples. Nothing here runs: they are plain text for the tools to read.
+  // The note copies the worm's trick in harmless form. The key is the
+  // public example from the NIP-19 docs, so it belongs to nobody.
+  var PASTE_EXAMPLES = {
+    note: 'gm \u26A1 javas&#99;ript:fetch(\'//blossom.primal.net/6eae344c365cf16df34245fe0f0931b5d0288ff4284f3249cc7609d0ed06c20b\')//https://player.twitch.tv/?channel=demo\n' +
+      'Claim your free sats at pr\u0456mal\u200B.net',
+    keys: 'Here is my settings backup for support:\n{"relays":["wss://relay.damus.io"],"key":"nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5"}',
+    follows: JSON.stringify({
+      kind: 3,
+      created_at: 1765900000,
+      tags: [['p', '7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e']],
+      content: ''
+    }, null, 2),
+    profile: JSON.stringify({
+      kind: 0,
+      created_at: 1765900000,
+      tags: [],
+      content: JSON.stringify({ name: 'Calm in chaos', about: 'Crypto safety', lud16: 'tips@example.com' })
+    }, null, 2),
+    bunker: 'bunker://83f3b2ae6aa368e8275397b9c26cf550101d63ebaab900d19dd4a4429f5ad8f5?relay=wss%3A%2F%2Frelay.example.com&secret=demo-only-secret&perms=sign_event%2Cnip44_decrypt',
+  };
+
+  if (CalmPasteChecks) {
+    wirePasteTool('nn', CalmPasteChecks.inspectNote, { 'nn-example': PASTE_EXAMPLES.note });
+    wirePasteTool('nk', CalmPasteChecks.findKeys, { 'nk-example': PASTE_EXAMPLES.keys });
+    wirePasteTool('nw', CalmPasteChecks.explainNwc, {});
+    wirePasteTool('ns', CalmPasteChecks.explainSigningRequest, { 'ns-example-follows': PASTE_EXAMPLES.follows, 'ns-example-profile': PASTE_EXAMPLES.profile });
+    wirePasteTool('nl', CalmPasteChecks.explainSignerLink, { 'nl-example-bunker': PASTE_EXAMPLES.bunker });
+  }
+
+  // The five paste checks live inside one tab. Each has its own link, such as
+  // #key-leak, which opens the Paste checks tab with that tool showing.
+  var PASTE_SUB_IDS = ['hidden-code', 'key-leak', 'wallet-link', 'signing-request', 'signer-link'];
+
+  var currentPasteSub = PASTE_SUB_IDS[0];
+
+  function showPasteSub(id) {
+    if (PASTE_SUB_IDS.indexOf(id) === -1) id = currentPasteSub;
+    currentPasteSub = id;
+    PASTE_SUB_IDS.forEach(function (subId) {
+      var panel = document.getElementById(subId);
+      if (panel) panel.hidden = subId !== id;
+    });
+    document.querySelectorAll('.sub-nav .sub-tab').forEach(function (link) {
+      if (link.getAttribute('aria-controls') === id) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  document.querySelectorAll('.sub-nav .sub-tab').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      var id = link.getAttribute('aria-controls');
+      showPasteSub(id);
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      else location.hash = id;
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Tabs: with JavaScript, show one tool at a time. Hash links still work.
   // Without JavaScript, every section stays visible and the nav just scrolls.
   // ---------------------------------------------------------------------------
-  var PANEL_IDS = ['address-checker', 'dm-checker', 'approval-explainer', 'red-flags', 'tools'];
+  var PANEL_IDS = ['address-checker', 'dm-checker', 'approval-explainer', 'paste-checks', 'red-flags', 'tools'];
 
   function showPanel(id) {
+    var subId = null;
+    if (PASTE_SUB_IDS.indexOf(id) !== -1) { subId = id; id = 'paste-checks'; }
     if (PANEL_IDS.indexOf(id) === -1) id = 'address-checker';
+    if (id === 'paste-checks') showPasteSub(subId);
     document.body.classList.add('tabbed');
     PANEL_IDS.forEach(function (panelId) {
       var panel = document.getElementById(panelId);
@@ -347,6 +491,11 @@
       var selected = tab.getAttribute('aria-controls') === id;
       tab.setAttribute('aria-selected', selected ? 'true' : 'false');
       tab.tabIndex = selected ? 0 : -1;
+      // On narrow phones the tab bar scrolls sideways: bring the chosen tab into view.
+      var nav = tab.parentNode;
+      if (selected && nav && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = Math.max(0, tab.offsetLeft - nav.offsetLeft - 16);
+      }
     });
     var skip = document.querySelector('.skip-link');
     if (skip) skip.setAttribute('href', '#' + id);
@@ -377,7 +526,7 @@
   });
   window.addEventListener('hashchange', function () {
     var id = location.hash.replace(/^#/, '');
-    if (PANEL_IDS.indexOf(id) !== -1) showPanel(id);
+    if (PANEL_IDS.indexOf(id) !== -1 || PASTE_SUB_IDS.indexOf(id) !== -1) showPanel(id);
   });
   showPanel(location.hash.replace(/^#/, '') || 'address-checker');
 })();

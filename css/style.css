@@ -216,3 +216,25 @@ textarea::placeholder { color: #8396ab; }
 .decode-row code { font-family: var(--mono); font-size: 0.9rem; }
 .decode-note { margin-top: 0.75rem; }
 .kv-label { display: block; margin: 0.7rem 0 0.15rem; width: fit-content; }
+
+/* ---------- Paste checks: one tab with five sub-tools ---------- */
+.paste-warning { margin: 0 0 1rem; }
+.paste-warning strong { color: var(--text); }
+/* Two columns on phones so all five fit without sideways scrolling */
+.sub-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
+.sub-nav a {
+  display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px;
+  padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2);
+  color: var(--text); text-decoration: none; font-size: 0.92rem; line-height: 1.25;
+}
+.sub-nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sub-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.sub-nav a[aria-current="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-dark); font-weight: 700; }
+.sub-panel { border-top: 1px solid var(--border); padding-top: 0.4rem; margin-top: 0.4rem; }
+.sub-panel h3 { margin-top: 0.6rem; }
+body.tabbed .sub-panel[hidden] { display: none; }
+@media (min-width: 700px) {
+  .sub-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sub-nav a:last-child:nth-child(odd) { grid-column: auto; }
+}
+.anchor-alias { display: block; height: 0; }

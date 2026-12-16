@@ -5,6 +5,13 @@ A free, tiny website with simple crypto safety checks, built by [@Promirexy](htt
 * **Address poisoning checker.** Paste the address you meant and the one you are about to send to. It flags lookalikes (same start and end, different middle) and highlights the characters that differ. Supports EVM, Bitcoin, Solana and Tron.
 * **Scam DM checker.** Paste a message and get a Low, Medium or High risk result with each red flag explained.
 * **Approval explainer.** Paste transaction data or a signing request and get a plain words explanation of common actions (approve, including unlimited, setApprovalForAll, permit and Permit2). If the data is not one of those, the tool says it does not know. It never says a request is safe.
+* **Paste checks.** Five checks in one tab for anything you are about to paste, open or sign, built after the December 2026 Primal Web worm:
+  * **Hidden code checker** works on any pasted text, note, post, message, HTML or link. It flags javascript: and vbscript: links (also when hidden with entities or invisible characters), scriptable data: links, script tags, onerror style handlers, SVG with script, raw HTML, invisible and text-direction characters, lookalike letters, and known payload hashes from a December 2026 worm, per the developer's published issue (10 payload hashes, 2 attacker pubkeys and 1 beacon host, from Primal GitHub issue #253).
+  * **Private key leak warner** finds secret keys starting with nsec1 or ncryptsec1, raw 64-character hex keys and Ethereum-style 0x + 64-hex keys, including JSON-escaped ones. It never shows the key, only its type and position, masked like `nsec1…•••`.
+  * **Wallet connection link explainer** reads a wallet connection link (a link ending in `+walletconnect://`): wallet service pubkey, relays, lightning address and extra settings. The secret is detected and hidden.
+  * **Signing request explainer** explains signing requests for social events (an event or a remote signer request in JSON): the kind (0, 3, 5 and 10002 are marked high impact), tags, content and red flags.
+  * **Remote signer link explainer** reads remote signer links (`bunker://`) and app login links (links ending in `connect://`): pubkey, relays, permissions and app name. Secrets are hidden, and broad permissions (sign_event with no kind, decrypt) are flagged.
+  * Links: `#paste-checks`, `#hidden-code`, `#key-leak`, `#wallet-link`, `#signing-request`, `#signer-link`.
 * **Seed phrase and signing red flags.** A short plain words checklist, including a note on fake collab or sponsor offers.
 * **Trusted free tools.** Links to Revoke.cash, Etherscan's approval checker, Rabby, Honeypot.is, Token Sniffer, Tok{In} by Dedaub, Chainabuse and the Famous Foxes revoker.
 
@@ -44,12 +51,14 @@ You should see a list of `PASS` lines and `0 failed` at the end. The tests cover
 calm-in-chaos-toolkit/
 ├── index.html        The page: all the text, buttons and sections
 ├── css/
-│   └── style.css     The dark calm look. Colours are at the top of the file
+│   ├── style.css     The dark calm look. Colours are at the top of the file
+│   └── report.css    Extra styles for the report pages
 ├── js/
 │   ├── app.js        Glue code: reads the boxes, calls the checkers, draws results, handles tabs
 │   ├── address.js    Address logic: detect the chain, validate, compare, find lookalikes
 │   ├── scamdm.js     Scam message rules and the risk score
 │   ├── approval.js   Approval explainer: decode common calldata and permit JSON
+│   ├── paste-checks.js  Paste checks logic, including a small bech32 decoder for npub and nsec
 │   ├── keccak.js     Keccak 256 hash (needed for the Ethereum EIP 55 checksum)
 │   └── sha256.js     SHA 256 hash (needed for Bitcoin and Tron checksums)
 ├── tests/

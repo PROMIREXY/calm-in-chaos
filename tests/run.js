@@ -316,5 +316,66 @@ test('function selectors match keccak of the Solidity signatures', () => {
 });
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+console.log('\nNostr report page');
+// ---------------------------------------------------------------------------
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const readRoot = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const REPORT = 'nostr-report/index.html';
+const HOME_CSP = (readRoot('index.html').match(/content="(default-src[^"]+)"/) || [])[1];
+
+test('report page exists with the right title and intro', () => {
+  const html = readRoot(REPORT);
+  assert.match(html, /<h1>When a Nostr note runs hidden code<\/h1>/);
+  assert.ok(html.includes('A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm.'));
+  assert.match(html, /<link rel="canonical" href="https:\/\/promirexy\.github\.io\/calm-in-chaos\/nostr-report\/">/);
+  assert.match(html, /property="og:url" content="https:\/\/promirexy\.github\.io\/calm-in-chaos\/nostr-report\/"/);
+});
+
+test('report page uses the same strict Content Security Policy as the homepage', () => {
+  const html = readRoot(REPORT);
+  const csp = (html.match(/content="(default-src[^"]+)"/) || [])[1];
+  assert.ok(HOME_CSP && csp === HOME_CSP, 'CSP differs from index.html');
+  assert.match(csp, /connect-src 'none'/);
+});
+
+test('report page loads no scripts and has no forms or input fields', () => {
+  const html = readRoot(REPORT);
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.doesNotMatch(html, /<(form|input|textarea|select|button)\b/i);
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+});
+
+test('report page only loads styles and images from this site', () => {
+  const html = readRoot(REPORT);
+  // rel="canonical" is metadata, not something the browser loads, so skip it
+  const tags = [...html.matchAll(/<(?:link|img|script)\b[^>]*>/gi)].map((m) => m[0]).filter((t) => !/rel="canonical"/.test(t));
+  const refs = tags.map((t) => (t.match(/(?:href|src)="([^"]+)"/) || [])[1]).filter(Boolean);
+  refs.forEach((ref) => assert.ok(!/^https?:/i.test(ref), 'external resource: ' + ref));
+  refs.filter((ref) => !ref.startsWith('data:')).forEach((ref) => {
+    assert.ok(fs.existsSync(path.join(root, 'nostr-report', ref)), 'missing file: ' + ref);
+  });
+});
+
+test('report page lists all 18 sources, each opening safely in a new tab', () => {
+  const html = readRoot(REPORT);
+  const list = html.slice(html.indexOf('<ol class="source-list">'), html.indexOf('</ol>', html.indexOf('<ol class="source-list">')));
+  const items = list.match(/<li>/g) || [];
+  assert.strictEqual(items.length, 18);
+  const links = [...list.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+  assert.strictEqual(links.length, 18);
+  links.forEach((a) => {
+    assert.match(a, /href="https:\/\//);
+    assert.match(a, /rel="noopener noreferrer"/);
+  });
+});
+
+test('report page links back to the toolkit, and the homepage links to the report', () => {
+  assert.match(readRoot(REPORT), /<a href="\.\.\/">← Back to the toolkit<\/a>/);
+  assert.match(readRoot('index.html'), /<a class="tool-card" href="nostr-report\/">/);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed\n');
 process.exit(failed === 0 ? 0 : 1);

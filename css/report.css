@@ -1,0 +1,113 @@
+/*
+ * report.css
+ * Styles only for the report pages (for example /nostr-report/).
+ * Uses the same colours as style.css. Mobile first.
+ */
+
+.report-header { padding-top: 1rem; padding-bottom: 1.25rem; }
+.report-back { margin: 0 0 0.9rem; font-size: 0.95rem; }
+.report-back a, .report-back-bottom a { text-decoration: none; font-weight: 600; }
+.report-back a:hover, .report-back-bottom a:hover { text-decoration: underline; }
+.report-brand {
+  margin: 0 0 0.35rem; color: var(--accent); font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.report-header h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.45rem, 1.1rem + 1.8vw, 2.1rem);
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.report-intro { margin: 0; color: var(--muted); max-width: 68ch; }
+
+.report-page .card p { max-width: 72ch; }
+.report-page .card h2 { line-height: 1.3; }
+
+/* Contents */
+.report-toc ol { margin: 0.4rem 0 0; padding-left: 1.4rem; columns: 1; }
+.report-toc li { margin-bottom: 0.3rem; }
+.report-toc a { text-decoration: none; }
+.report-toc a:hover { text-decoration: underline; }
+
+/* Quote */
+.report-quote { margin: 1rem 0; }
+.report-quote blockquote {
+  margin: 0; padding: 0.6rem 1rem; border-left: 4px solid var(--accent);
+  background: var(--panel-2); border-radius: 0 10px 10px 0;
+}
+.report-quote blockquote p { margin: 0; font-style: italic; }
+.report-quote figcaption { margin-top: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+
+/* Tables: scroll sideways inside the card on small screens */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0.8rem 0 1rem; max-width: 100%; border: 1px solid var(--border); border-radius: 10px; }
+.table-scroll:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.table-scroll table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.93rem; }
+.table-scroll th, .table-scroll td { text-align: left; vertical-align: top; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--border); overflow-wrap: break-word; min-width: 7.5rem; }
+.table-scroll th { background: var(--panel-2); color: var(--accent); font-size: 0.85rem; white-space: nowrap; }
+.table-scroll tbody tr:last-child td { border-bottom: 0; }
+
+.badge { display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; border: 1px solid; font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+.badge.long { white-space: normal; border-radius: 10px; }
+.badge.good { color: var(--good); border-color: var(--good); background: #12301f; }
+.badge.warn { color: var(--warn); border-color: var(--warn); background: #392c10; }
+.badge.bad  { color: var(--bad);  border-color: var(--bad);  background: #3a1517; }
+
+.report-callout { margin-top: 1rem; padding: 0.8rem 1rem; border: 1px solid #1f5a57; border-radius: 12px; background: var(--accent-dark); }
+.report-callout p { margin: 0; }
+.report-callout .callout-lead { font-weight: 800; color: #d3f5f0; margin-bottom: 0.3rem; }
+
+/* Attack flow diagram (no JavaScript) */
+.flow, .flow-branch-list { list-style: none; margin: 0.8rem 0 1rem; padding: 0; }
+.flow-step {
+  position: relative; padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--panel-2);
+}
+.flow-step.flow-end { border-color: var(--accent); }
+.flow-step.flow-harm { border-left: 4px solid var(--bad); }
+.flow-label { margin: 0; font-weight: 700; }
+.flow-detail { margin: 0.15rem 0 0; font-size: 0.92rem; color: var(--muted); }
+.flow > li { margin: 0; }
+.flow > .flow-step + .flow-step, .flow > .flow-step + .flow-branch { margin-top: 1.6rem; }
+.flow > .flow-step + .flow-step::before, .flow > .flow-step + .flow-branch::before {
+  content: "↓"; position: absolute; top: -1.55rem; left: 50%; transform: translateX(-50%);
+  color: var(--accent); font-weight: 800; line-height: 1.4;
+}
+.flow-branch { position: relative; }
+.flow-branch-list { margin: 0; display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+.flow-then { text-align: center; color: var(--accent); font-weight: 800; margin: 0.4rem 0; }
+.flow-branch-list .flow-then + .flow-step { border-color: var(--accent); }
+
+/* Timeline */
+.timeline { list-style: none; margin: 0.8rem 0 0; padding: 0 0 0 1.1rem; border-left: 2px solid var(--border); }
+.timeline li { position: relative; padding: 0 0 1rem 0.9rem; }
+.timeline li::before {
+  content: ""; position: absolute; left: calc(-1.1rem - 6px); top: 0.45rem; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--accent);
+}
+.timeline li:last-child { padding-bottom: 0; }
+.tl-title { margin: 0; font-weight: 700; }
+.tl-detail { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.95rem; }
+
+/* Checklist: drawn boxes, not form inputs */
+.tick-box {
+  display: inline-block; width: 0.95em; height: 0.95em; margin-right: 0.5em; vertical-align: -0.1em;
+  border: 2px solid var(--muted); border-radius: 3px;
+}
+
+/* Sources */
+.source-list { margin: 0.6rem 0 1rem; padding-left: 1.6rem; }
+.source-list li { margin-bottom: 0.7rem; padding-left: 0.2rem; }
+.source-list a { overflow-wrap: anywhere; }
+.source-site { display: block; font-size: 0.85rem; color: var(--muted); }
+
+.report-back-bottom { margin: 0.5rem 0 1rem; }
+
+/* Homepage report card */
+.report-link-card { display: block; }
+
+@media (min-width: 700px) {
+  .report-toc ol { columns: 2; column-gap: 2rem; }
+  .flow-branch-list { grid-template-columns: repeat(3, 1fr); }
+}

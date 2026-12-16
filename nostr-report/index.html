@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When a Nostr note runs hidden code · Calm in chaos 🧘‍♂️</title>
+  <meta name="description" content="A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe Nostr checklist.">
+  <meta name="theme-color" content="#0e1621">
+  <link rel="canonical" href="https://promirexy.github.io/calm-in-chaos/nostr-report/">
+
+  <meta property="og:title" content="When a Nostr note runs hidden code">
+  <meta property="og:description" content="A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe Nostr checklist.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://promirexy.github.io/calm-in-chaos/nostr-report/">
+  <meta property="og:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Promirexy">
+  <meta name="twitter:creator" content="@Promirexy">
+  <meta name="twitter:title" content="When a Nostr note runs hidden code">
+  <meta name="twitter:description" content="A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe Nostr checklist.">
+  <meta name="twitter:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+
+  <!-- Same Content Security Policy as the toolkit: only files from this site, no network requests. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1621'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%235ad1c0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/report.css">
+</head>
+<body class="report-page">
+  <a class="skip-link" href="#verdict">Skip to the report</a>
+
+  <header class="site-header report-header">
+    <div class="wrap">
+      <p class="report-back"><a href="../">← Back to the toolkit</a></p>
+      <p class="report-brand">Calm in chaos 🧘‍♂️ · Risk audit</p>
+      <h1>When a Nostr note runs hidden code</h1>
+      <p class="report-intro">A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe Nostr checklist.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <nav class="card report-toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Contents</h2>
+      <ol>
+        <li><a href="#verdict">Verdict on the post</a></li>
+        <li><a href="#what-happened">What happened on Primal Web</a></li>
+        <li><a href="#how-attack-worked">How the attack worked</a></li>
+        <li><a href="#timeline">Incident timeline</a></li>
+        <li><a href="#login-risk">Risk by login method</a></li>
+        <li><a href="#other-places">Other places hidden code can hide</a></li>
+        <li><a href="#similar">Similar incidents</a></li>
+        <li><a href="#realistic">How realistic is this threat?</a></li>
+        <li><a href="#prevention-users">Prevention for users</a></li>
+        <li><a href="#prevention-developers">Prevention for client developers</a></li>
+        <li><a href="#checklist">Safe Nostr usage checklist</a></li>
+        <li><a href="#sources">Sources</a></li>
+      </ol>
+    </nav>
+
+    <section class="card" id="verdict" aria-labelledby="verdict-title">
+      <h2 id="verdict-title">Verdict on the post</h2>
+      <p>The post audited here is by @Promirexy on Dec 11 2026 (linked in Sources), titled “developing”. It asks whether a single Nostr note can empty your wallet just because you opened it, and answers that on Primal Web it could.</p>
+      <figure class="report-quote">
+        <blockquote>
+          <p>A note posted Dec 9 ran hidden code inside Primal's web app. It could sign as you and repost itself from your account to reach your followers. Anyone who logged in by pasting their nsec had their private key exposed. Primal says the fix went live Dec 10 at 10:41 UTC.</p>
+        </blockquote>
+        <figcaption>@Promirexy on X, Dec 11 2026</figcaption>
+      </figure>
+      <div class="table-scroll" role="region" aria-label="Verdict table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Claim in the post</th><th scope="col">Finding</th><th scope="col">What the sources show</th></tr></thead>
+          <tbody>
+            <tr><td>A note posted Dec 9 ran hidden code inside Primal Web</td><td><span class="badge good">Confirmed</span></td><td>Primal's own PSA dates the first malicious note to Dec 9, 2026, 14:33 UTC. Simply displaying the note was enough to run the code.</td></tr>
+            <tr><td>It could sign as you and repost itself</td><td><span class="badge good">Confirmed</span></td><td>The script signed a new copy of the note with whatever the reader used to log in: a stored key, a browser extension or a remote signer. That is why it is called a worm.</td></tr>
+            <tr><td>A pasted nsec was exposed</td><td><span class="badge warn">Mostly right</span></td><td>Primal's PSA says this applied to people who pasted their nsec and did not set a password. The post leaves out the password condition.</td></tr>
+            <tr><td>The fix went live Dec 10 at 10:41 UTC</td><td><span class="badge good">Confirmed</span></td><td>Primal's PSA gives 10:41 UTC for the fix. A Primal developer later confirmed version 3.0.133 in the GitHub issue.</td></tr>
+            <tr><td>The card says the script was hidden in a “0 sat zap”</td><td><span class="badge warn">Not confirmed</span></td><td>The malicious event published in GitHub issue #253 is an ordinary text note (kind 1). One secondary blog says “0-sat zap”, but it also wrongly says Primal had not patched, so it is not reliable. The fix commit does mention zap messages, which may explain the wording.</td></tr>
+            <tr><td>“Empty your wallet”</td><td><span class="badge warn">Overstated</span></td><td>The analysed script capped payments at about 1,000,000 sats (0.01 BTC) per saved wallet connection per open tab. Because it also copied the connection strings, spending could continue after the tab was closed. No total loss figure has been published.</td></tr>
+            <tr><td>The advice: reload, check version 3.0.133, revoke wallet connections, check payments, treat a pasted nsec as burned</td><td><span class="badge good">Confirmed</span></td><td>This matches Primal's PSA and the GitHub issue. Connections must be revoked inside the wallet itself, because removing them in Primal does not cancel a copied string.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="report-callout">
+        <p class="callout-lead">Overall: the post holds up, with three small corrections.</p>
+        <p>The core warning is accurate and confirmed by Primal. The corrections are that nsec exposure depended on logging in without a password, the “0 sat zap” detail is not backed by the primary sources, and “empty your wallet” overstates a capped but repeatable theft.</p>
+      </div>
+    </section>
+
+    <section class="card" id="what-happened" aria-labelledby="what-happened-title">
+      <h2 id="what-happened-title">What happened on Primal Web</h2>
+      <p>Nostr is an open social protocol. Anyone can publish a signed note, and every app that displays notes has to decide how to show links, images and embeds inside them. In Primal Web, the web app at primal.net, one of those checks was faulty.</p>
+      <p>Primal Web embedded a Twitch player whenever a link ended in a player.twitch.tv path, whatever came before it. The attacker wrote a link that began with javascript: and ended with a Twitch-looking path. The app accepted it and placed the whole link into an embedded frame, so the attacker's code ran as part of primal.net, with the logged-in reader's permissions. It then downloaded a longer script from Primal's own media host, which made the download look ordinary.</p>
+      <p>Once running, the script did three things. It paid the attacker from wallet connections the reader had saved in Primal, and from a browser wallet that already allowed primal.net. It sent those wallet connection strings to the attacker in encrypted direct messages, along with the private key if it was stored in the browser. And it published a new note from the reader's account carrying the same hidden code, so the reader's followers saw it next.</p>
+      <p>A community member reported it publicly in GitHub issue #253. The fix, commit 2a5d893, removed the Twitch player embed and added a check that only allows http and https links, with host checks for embeds. No CVE has been assigned, and neither Primal nor the researchers have published how many accounts or how much money were affected.</p>
+    </section>
+
+    <section class="card" id="how-attack-worked" aria-labelledby="how-attack-worked-title">
+      <h2 id="how-attack-worked-title">How the attack worked</h2>
+      <ol class="flow">
+        <li class="flow-step flow-end">
+          <p class="flow-label">Attacker posts a normal-looking note</p>
+          <p class="flow-detail">Starts with "gm" and hides a javascript: link dressed up as a Twitch player link</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">A reader opens it in Primal Web</p>
+          <p class="flow-detail">The embed check only looked at the end of the link, so the javascript: link was accepted</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">The code runs inside primal.net</p>
+          <p class="flow-detail">No click needed. It loads a longer script from Primal's own media host</p>
+        </li>
+        <li class="flow-branch">
+          <ul class="flow-branch-list" aria-label="Then the script did three things">
+            <li class="flow-step flow-harm">
+              <p class="flow-label">Steals from wallets</p>
+              <p class="flow-detail">Pays from saved wallet connections and an allowed browser wallet, and swaps zap invoices</p>
+            </li>
+            <li class="flow-step flow-harm">
+              <p class="flow-label">Reposts itself as the reader</p>
+              <p class="flow-detail">Uses the stored key, extension or remote signer to sign a new copy</p>
+              <div class="flow-then" aria-hidden="true">↓</div>
+              <div class="flow-step flow-end">
+                <p class="flow-label">Followers open the repost</p>
+                <p class="flow-detail">The note looks like it came from someone they follow, and the cycle repeats</p>
+              </div>
+            </li>
+            <li class="flow-step flow-harm">
+              <p class="flow-label">Sends secrets to the attacker</p>
+              <p class="flow-detail">Wallet connection strings, and the private key if it was pasted in</p>
+            </li>
+          </ul>
+        </li>
+      </ol>
+      <p>The key point is that the reader did not have to click, sign or approve anything. Opening the note was enough, and the app then used permissions the reader had already given it.</p>
+    </section>
+
+    <section class="card" id="timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Incident timeline</h2>
+      <p class="small">All times are converted to Lagos time (UTC+1). Source times in UTC are shown in brackets.</p>
+      <ol class="timeline">
+        <li><p class="tl-title">Dec 9, 3:33 pm: first malicious note published</p><p class="tl-detail">Primal's PSA gives Dec 9, 14:33 UTC. [Primal PSA]</p></li>
+        <li><p class="tl-title">Dec 9, 10:24 pm: a trending-feed site filters such notes</p><p class="tl-detail">trendingnostr merged a filter for javascript:, script and SVG payloads in notes. [GitHub]</p></li>
+        <li><p class="tl-title">Dec 10, 3:54 am: public bug report opened</p><p class="tl-detail">Issue #253, “Malicious event attempts to sign an event!”, is filed on Primal's GitHub. [GitHub]</p></li>
+        <li><p class="tl-title">Dec 10, 6:59 am: Primal team learns of the exploit</p><p class="tl-detail">Primal's PSA gives 05:59 UTC. [Primal PSA]</p></li>
+        <li><p class="tl-title">Dec 10, 10:10 am: public warning spreads</p><p class="tl-detail">A widely shared post warns that a bitcoin-stealing worm is moving through the Primal web app. [X]</p></li>
+        <li><p class="tl-title">Dec 10, 11:41 am: fix deployed</p><p class="tl-detail">Primal's PSA gives 10:41 UTC. Open tabs still had to be reloaded to get it. [Primal PSA]</p></li>
+        <li><p class="tl-title">Dec 10, 12:53 pm: fix confirmed as version 3.0.133</p><p class="tl-detail">A Primal developer posts on the issue that the fix is live and asks users to reload. [GitHub]</p></li>
+        <li><p class="tl-title">Dec 10, 2:54 pm: Primal publishes its PSA</p><p class="tl-detail">It confirms the exploit and lists the steps for users. [X]</p></li>
+        <li><p class="tl-title">Dec 11, 5:31 am: the @Promirexy post goes out</p><p class="tl-detail">It summarises the incident and the user steps. [X]</p></li>
+        <li><p class="tl-title">Dec 12: independent write-up published</p><p class="tl-detail">HOL summarises the incident and notes that stolen connection strings and keys keep working until owners cancel or replace them. [HOL]</p></li>
+      </ol>
+    </section>
+
+    <section class="card" id="login-risk" aria-labelledby="login-risk-title">
+      <h2 id="login-risk-title">Risk by login method</h2>
+      <p class="small">Ratings are this audit's qualitative judgement from the sources, not measured data. “During the attack” means a Primal Web tab open before the fix.</p>
+      <div class="table-scroll" role="region" aria-label="Risk by login method table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">How you logged in</th><th scope="col">Private key stolen?</th><th scope="col">Could sign or repost as you?</th><th scope="col">Money at risk</th></tr></thead>
+          <tbody>
+            <tr><td>Pasted nsec, no password</td><td><span class="badge bad">Yes</span></td><td><span class="badge bad">Yes</span></td><td>Wallet connections, plus anything the key controls</td></tr>
+            <tr><td>Browser extension signer</td><td><span class="badge long good">No, the key stays in the extension</span></td><td><span class="badge long warn">Yes, if the extension signed without asking</span></td><td>Wallet connections and browser wallet allowances</td></tr>
+            <tr><td>Remote signer (NIP-46)</td><td><span class="badge long good">No, the key stays with the signer</span></td><td>Depends on the signer's per-app and per-kind rules</td><td>Wallet connections</td></tr>
+            <tr><td>Saved Nostr Wallet Connect (NWC) connection</td><td>Not applicable</td><td>Not applicable</td><td><span class="badge long bad">Up to the connection's budget, and after the tab closed if the string was copied</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Keeping the key out of the web page protects the key, but not the account's actions. An extension or remote signer can still be asked to sign, which is how the worm spread from accounts that never pasted a key.</p>
+    </section>
+
+    <section class="card" id="other-places" aria-labelledby="other-places-title">
+      <h2 id="other-places-title">Other places hidden code can hide</h2>
+      <div class="table-scroll" role="region" aria-label="Other places hidden code can hide table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Surface</th><th scope="col">Why it matters</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>
+            <tr><td>Links and embeds in notes</td><td>A link check that only looks at part of the text can let a javascript: link through, as happened here.</td><td>Primal issue #253 and fix commit</td></tr>
+            <tr><td>Profile details (kind 0)</td><td>Names and bios come from strangers. If shown as raw HTML, they can carry code.</td><td>2023 report in a small profile tool, where HTML in the name field broke the page</td></tr>
+            <tr><td>Long-form articles (kind 30023)</td><td>Articles use Markdown. NIP-23 says clients must not support adding HTML to Markdown.</td><td>NIP-23 specification</td></tr>
+            <tr><td>Images and SVG files</td><td>SVG images can contain script. Filters built after this worm look for scriptable SVG and data: links.</td><td>trendingnostr filter, Dec 9 2026</td></tr>
+            <tr><td>Direct messages and zap messages</td><td>Primal's fix also covered direct messages, live chat and the reactions view, and changed how zap messages were cleaned.</td><td>Fix commit 2a5d893</td></tr>
+            <tr><td>Embedded mini-apps</td><td>Proposed Nostr web applets run in sandboxed frames and must not get direct access to the browser signer. A client that skips those rules would expose the signer.</td><td>NIP-5D proposal</td></tr>
+            <tr><td>NIP-05 names</td><td>Mostly an impersonation risk, not code execution. The spec says fetchers must ignore redirects.</td><td>NIP-05 specification</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="similar" aria-labelledby="similar-title">
+      <h2 id="similar-title">Similar incidents</h2>
+      <div class="table-scroll" role="region" aria-label="Similar incidents table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">When</th><th scope="col">Incident</th><th scope="col">What happened</th><th scope="col">Pattern in common</th></tr></thead>
+          <tbody>
+            <tr><td>Oct 2005</td><td>Samy worm on MySpace</td><td>Profile code spread when people viewed an infected profile. It reached over one million users in about 20 hours.</td><td>Viewing content was enough, and each victim spread it further</td></tr>
+            <tr><td>Jun 2014</td><td>TweetDeck XSS worm</td><td>A tweet carried code that TweetDeck failed to filter. At least 37,000 users retweeted it automatically, and some reports counted more.</td><td>Code in a post made accounts repost without consent</td></tr>
+            <tr><td>Jun 2023</td><td>Profile HTML in a small Nostr tool</td><td>HTML placed in a profile name field broke the page, and a follow-up comment showed code could run.</td><td>Profile data treated as HTML</td></tr>
+            <tr><td>Oct 2023</td><td>Primal Web sanitization report</td><td>A public report flagged unsafe innerHTML use and weak HTML cleaning in Primal Web.</td><td>Earlier warning signs in the same app</td></tr>
+            <tr><td>Apr 2026</td><td>noornote stored XSS</td><td>A code audit found note content from the network written straight into the page. It was fixed the same day.</td><td>Untrusted note content rendered as HTML</td></tr>
+            <tr><td>Dec 2026</td><td>Primal Web worm</td><td>A note ran code that stole from wallets and reposted itself.</td><td>Same self-spreading pattern, now with money attached</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Searches for public XSS reports in Snort, Iris, Damus, Coracle and Amethyst did not turn up a confirmed incident in those clients. One CVE that appeared in search results (CVE-2024-25640) belongs to an unrelated incident-response tool that is also called Iris, so it is not included. Absence of public reports does not prove those clients were never affected.</p>
+    </section>
+
+    <section class="card" id="realistic" aria-labelledby="realistic-title">
+      <h2 id="realistic-title">How realistic is this threat?</h2>
+      <ul class="plain-list">
+        <li>It was real, not theoretical. The worm spread on Dec 9 and 10, 2026, and at least one commenter on the GitHub issue said they were hit.</li>
+        <li>It was limited to one app. In a reply on X, Primal answered “only primal on the web” when asked whether other versions were affected. Other clients were not shown to be vulnerable.</li>
+        <li>It is fixed in Primal Web 3.0.133 and later, but only after reloading open tabs.</li>
+        <li>The damage can continue after the fix. Copied wallet connection strings keep working until they are revoked in the wallet, and a stolen private key must be replaced.</li>
+        <li>The underlying weakness, showing untrusted content unsafely, is common on the web. Similar bugs have appeared for twenty years, so other clients should be checked too.</li>
+        <li>The scale is unknown. One partial relay sample in the issue counted 172 worm notes from 99 accounts, but no loss total has been published.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="prevention-users" aria-labelledby="prevention-users-title">
+      <h2 id="prevention-users-title">Prevention for users</h2>
+      <ul class="plain-list">
+        <li>Do not paste your nsec into web apps. Use a browser extension signer or a remote signer (NIP-46), so the key never sits in the page.</li>
+        <li>In your signer, approve each signing request yourself. Avoid “always allow” for a website, and review which sites you have already trusted.</li>
+        <li>If your remote signer can limit which kinds of events an app may sign, use that. The reporter of issue #253 noted that per-kind rules in their signer helped.</li>
+        <li>Give each app its own Nostr Wallet Connect connection, with a small spending budget and only the permissions it needs.</li>
+        <li>Revoke wallet connections inside the wallet, not only by disconnecting in the app.</li>
+        <li>Keep only small amounts in wallets connected to social apps.</li>
+        <li>Reload web apps after a security notice, and check the version in settings.</li>
+        <li>Check your profile for posts you did not write, and your wallet history for payments you did not make.</li>
+        <li>Be careful with browser console scripts shared after an incident. Only run code you or someone you trust has read.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="prevention-developers" aria-labelledby="prevention-developers-title">
+      <h2 id="prevention-developers-title">Prevention for client developers</h2>
+      <ul class="plain-list">
+        <li>Parse every URL from an event with a real URL parser. Allow only http and https, and check the exact host before building a link or embed. Primal's fix does this.</li>
+        <li>Show untrusted text as text. Avoid innerHTML and React's dangerouslySetInnerHTML. When HTML is unavoidable, sanitize it with a maintained library such as DOMPurify.</li>
+        <li>Clean content before adding markup, and sanitize again afterwards. Primal's fix notes that adding links to already-cleaned HTML can break out of an attribute.</li>
+        <li>Add a Content Security Policy that blocks inline scripts and eval. Reviewers in issue #253 suggested this, and OWASP lists CSP as a defence in depth against XSS.</li>
+        <li>Put embedded frames in a sandbox, and never give embedded third-party apps direct access to the signer.</li>
+        <li>Do not store private keys or wallet connection strings in plain browser storage. If they must be kept, understand that any script on the page can read them.</li>
+        <li>Avoid syncing spending credentials to a server where the client can read them back.</li>
+        <li>Serve user media from a separate origin, so files uploaded by strangers cannot run as part of the app.</li>
+        <li>Publish a security policy with a private reporting channel. Commenters on issue #253 asked Primal for this.</li>
+      </ul>
+      <p>For signers and wallets:</p>
+      <ul class="plain-list">
+        <li>Show signing requests in plain words, including the event kind and what it will do.</li>
+        <li>Warn when a request would sign content that looks like script, or when a decryption result contains a private key or wallet connection string. One signer extension added such checks after this worm.</li>
+        <li>Rate-limit signing and payments, and apply budgets to automatic payments.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="checklist" aria-labelledby="checklist-title">
+      <h2 id="checklist-title">Safe Nostr usage checklist</h2>
+      <p class="small">A list to follow. The boxes are not ticked, and the page does not record anything you do.</p>
+      <div class="table-scroll" role="region" aria-label="Safe Nostr usage checklist table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>My private key is not pasted into any web app</td><td>A script on the page can read a key stored in the browser</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>I sign with an extension or remote signer</td><td>The key stays outside the web page</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>My signer asks me before signing</td><td>Stops silent reposts and other actions</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>Each wallet connection has its own budget</td><td>Limits what a stolen connection can spend</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>I know where to revoke each wallet connection</td><td>Copied strings keep working until revoked in the wallet</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>Connected wallets hold only small amounts</td><td>Limits the loss if something goes wrong</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>My web client is up to date and tabs are reloaded</td><td>Fixes only apply after a reload</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>I check my posts and payments after security news</td><td>Worm posts and theft can go unnoticed</td></tr>
+            <tr><td><span class="tick-box" aria-hidden="true"></span>I do not run console scripts I have not read</td><td>Fake fixes can be malware</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ol class="source-list">
+        <li><a href="https://x.com/Promirexy/status/2131245455220588589" target="_blank" rel="noopener noreferrer">@Promirexy post audited, Dec 11 2026</a><span class="source-site">X</span></li>
+        <li><a href="https://x.com/primal_app/status/2131024679636816240" target="_blank" rel="noopener noreferrer">Primal PSA confirming the exploit and the 10:41 UTC fix</a><span class="source-site">X, @primal_app</span></li>
+        <li><a href="https://github.com/PrimalHQ/primal-web-app/issues/253" target="_blank" rel="noopener noreferrer">Issue #253: Malicious event attempts to sign an event!</a><span class="source-site">GitHub, PrimalHQ/primal-web-app</span></li>
+        <li><a href="https://github.com/PrimalHQ/primal-web-app/commit/2a5d893" target="_blank" rel="noopener noreferrer">Fix commit 2a5d893: allow only http(s) URLs and the services' own hosts</a><span class="source-site">GitHub</span></li>
+        <li><a href="https://hol.org/blog/primal-web-worm" target="_blank" rel="noopener noreferrer">Primal Web XSS worm drained Lightning wallets and posted as victims</a><span class="source-site">HOL, Dec 12 2026</span></li>
+        <li><a href="https://www.ainvest.com/news/primals-500-bug-is-a-stress-test-for-the-self-custody-trade-2612/" target="_blank" rel="noopener noreferrer">Primal's $500 Bug Is a Stress Test for the Self-Custody Trade</a><span class="source-site">AInvest, Dec 10 2026</span></li>
+        <li><a href="https://github.com/PrimalHQ/primal-web-app/issues/38" target="_blank" rel="noopener noreferrer">Issue #38: Unsafe use of innerHTML and inadequate HTML sanitization (2023)</a><span class="source-site">GitHub, PrimalHQ/primal-web-app</span></li>
+        <li><a href="https://github.com/SamSamskies/trendingnostr/pull/128" target="_blank" rel="noopener noreferrer">Pull request #128: Filter XSS payloads from trending feed</a><span class="source-site">GitHub, trendingnostr</span></li>
+        <li><a href="https://github.com/dmnyc/sidecar/pull/790" target="_blank" rel="noopener noreferrer">Pull request #790: Harden NIP-07/WebLN against compromised Nostr web clients</a><span class="source-site">GitHub, Sidecar</span></li>
+        <li><a href="https://github.com/77elements/noornote/issues/5" target="_blank" rel="noopener noreferrer">Issue #5: Stored XSS via innerHTML from Nostr network notes</a><span class="source-site">GitHub, noornote</span></li>
+        <li><a href="https://github.com/DanConwayDev/nostr-profile-manager/issues/2" target="_blank" rel="noopener noreferrer">Issue #2: XSS possibility in profile fields (2023)</a><span class="source-site">GitHub, nostr-profile-manager</span></li>
+        <li><a href="https://arstechnica.com/information-technology/2014/06/powerful-worm-on-twitter-unleashes-torrent-of-out-of-control-tweets/" target="_blank" rel="noopener noreferrer">Powerful worm on Twitter unleashes torrent of out-of-control tweets</a><span class="source-site">Ars Technica, 2014</span></li>
+        <li><a href="https://en.wikipedia.org/wiki/Samy_(computer_worm)" target="_blank" rel="noopener noreferrer">Samy (computer worm)</a><span class="source-site">Wikipedia</span></li>
+        <li><a href="https://github.com/nostr-protocol/nips" target="_blank" rel="noopener noreferrer">NIP-07 browser signer, NIP-46 remote signing, NIP-47 Nostr Wallet Connect</a><span class="source-site">GitHub, nostr-protocol/nips</span></li>
+        <li><a href="https://github.com/nostr-protocol/nips/blob/master/23.md" target="_blank" rel="noopener noreferrer">NIP-23 long-form content and NIP-05 identifiers</a><span class="source-site">GitHub, nostr-protocol/nips</span></li>
+        <li><a href="https://gitmemories.com/nostr-protocol/nips/issues/2303" target="_blank" rel="noopener noreferrer">NIP-5D: nostr web applets (proposal)</a><span class="source-site">GitHub, nostr-protocol/nips</span></li>
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">Content Security Policy Cheat Sheet</a><span class="source-site">OWASP</span></li>
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">Cross Site Scripting Prevention Cheat Sheet</a><span class="source-site">OWASP</span></li>
+      </ol>
+      <p class="small">Prepared Dec 16 2026. This report is for education. It describes how the attack worked at a high level and does not include working attack code.</p>
+    </section>
+
+    <p class="report-back-bottom"><a href="../">← Back to the toolkit</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://x.com/Promirexy" target="_blank" rel="noopener noreferrer">@Promirexy</a></p>
+      <p class="small">Calm in chaos 🧘‍♂️ Free to use and open to read. Check twice, send once.</p>
+    </div>
+  </footer>
+</body>
+</html>

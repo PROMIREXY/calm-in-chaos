@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calm in chaos 🧘‍♂️ · Crypto safety toolkit</title>
-  <meta name="description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, signing red flags and trusted free tools. No wallet connection, no tracking.">
+  <meta name="description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, paste checks for hidden code and leaked keys, signing red flags and trusted free tools. No wallet connection, no tracking.">
   <meta name="theme-color" content="#0e1621">
 
   <meta property="og:title" content="Calm in chaos 🧘‍♂️ · Crypto safety toolkit">
-  <meta property="og:description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, signing red flags and trusted free tools. No wallet connection, no tracking.">
+  <meta property="og:description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, paste checks for hidden code and leaked keys, signing red flags and trusted free tools. No wallet connection, no tracking.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://promirexy.github.io/calm-in-chaos/">
   <meta property="og:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
@@ -18,7 +18,7 @@
   <meta name="twitter:site" content="@Promirexy">
   <meta name="twitter:creator" content="@Promirexy">
   <meta name="twitter:title" content="Calm in chaos 🧘‍♂️ · Crypto safety toolkit">
-  <meta name="twitter:description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, signing red flags and trusted free tools. No wallet connection, no tracking.">
+  <meta name="twitter:description" content="Free crypto safety tools that run in your browser: an address poisoning checker, a scam DM checker, an approval explainer, paste checks for hidden code and leaked keys, signing red flags and trusted free tools. No wallet connection, no tracking.">
   <meta name="twitter:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
 
   <!--
@@ -50,6 +50,7 @@
       <a href="#address-checker" role="tab" aria-selected="true" aria-controls="address-checker" id="tab-address">Address checker</a>
       <a href="#dm-checker" role="tab" aria-selected="false" aria-controls="dm-checker" id="tab-dm">Scam DM checker</a>
       <a href="#approval-explainer" role="tab" aria-selected="false" aria-controls="approval-explainer" id="tab-approval">Approval explainer</a>
+      <a href="#paste-checks" role="tab" aria-selected="false" aria-controls="paste-checks" id="tab-paste-checks">Paste checks</a>
       <a href="#red-flags" role="tab" aria-selected="false" aria-controls="red-flags" id="tab-flags">Red flags</a>
       <a href="#tools" role="tab" aria-selected="false" aria-controls="tools" id="tab-tools">Trusted tools</a>
     </nav>
@@ -185,6 +186,129 @@
     </section>
 
     <!-- ===================================================================
+         TOOL: Paste checks (five sub-tools in one tab)
+         Logic lives in js/paste-checks.js. Results are drawn with textContent only.
+         =================================================================== -->
+    <section id="paste-checks" class="card tool-panel" role="tabpanel" aria-labelledby="paste-checks-title">
+      <h2 id="paste-checks-title">Paste checks</h2>
+      <p class="lead">
+        Five checks for anything you are about to paste, open or sign: a note, a post, a message, a link or a signing request.
+        They were built after the December 2026 Primal Web worm, where opening a note ran hidden code.
+      </p>
+      <div class="note-box paste-warning">
+        <p><strong>Do not paste your private key or secret key on purpose,</strong> here or on any website. These tools never ask for it.</p>
+        <p>If text you want to share might contain a key or a wallet secret, the tools will spot it and hide it. Nothing you paste leaves this page, nothing is saved, and there is no wallet connection.</p>
+      </div>
+
+      <nav class="sub-nav" aria-label="Paste checks">
+        <a href="#hidden-code" class="sub-tab" aria-controls="hidden-code" aria-current="true">Hidden code checker</a>
+        <a href="#key-leak" class="sub-tab" aria-controls="key-leak">Private key leak warner</a>
+        <a href="#wallet-link" class="sub-tab" aria-controls="wallet-link">Wallet connection link</a>
+        <a href="#signing-request" class="sub-tab" aria-controls="signing-request">Signing request</a>
+        <a href="#signer-link" class="sub-tab" aria-controls="signer-link">Remote signer link</a>
+      </nav>
+
+      <div id="hidden-code" class="sub-panel">
+        <h3>Hidden code checker</h3>
+        <p class="lead">
+          Paste any text, note, post, message, HTML or link, or event JSON. We look for hidden code (javascript: and vbscript: links, scriptable data: links, script tags, onerror and similar handlers, SVG with script),
+          invisible or text-direction characters, lookalike letters, and known payload hashes from a December 2026 worm, per the developer's published issue.
+        </p>
+        <div class="field">
+          <label for="nn-text">Text, note, post, HTML, link or event JSON</label>
+          <textarea id="nn-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste here"></textarea>
+        </div>
+        <div class="button-row">
+          <button type="button" id="nn-check" class="btn primary">Check for hidden code</button>
+          <button type="button" id="nn-example" class="btn">Try a worm-style example</button>
+          <button type="button" id="nn-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="nn-result" class="result" aria-live="polite"></div>
+        <p class="small">
+          The worm indicators come from the public list in
+          <a href="https://github.com/PrimalHQ/primal-web-app/issues/253" target="_blank" rel="noopener noreferrer">Primal GitHub issue #253</a>:
+          10 payload hashes, 2 attacker public keys and 1 beacon host.
+        </p>
+      </div>
+
+      <div id="key-leak" class="sub-panel">
+        <h3>Private key leak warner</h3>
+        <p class="lead">
+          Paste text you are about to share, such as a message, a settings export or a bug report.
+          We look for secret keys starting with nsec1, password-locked keys starting with ncryptsec1, raw 64-character hex keys and Ethereum-style 0x keys, including JSON-escaped forms.
+          A key we find is never shown, only its type and where it sits.
+        </p>
+        <div class="field">
+          <label for="nk-text">Text to check before you share it</label>
+          <textarea id="nk-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the text here"></textarea>
+        </div>
+        <div class="button-row">
+          <button type="button" id="nk-check" class="btn primary">Check for keys</button>
+          <button type="button" id="nk-example" class="btn">Try an example (public test key)</button>
+          <button type="button" id="nk-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="nk-result" class="result" aria-live="polite"></div>
+      </div>
+
+      <div id="wallet-link" class="sub-panel">
+        <h3>Wallet connection link explainer</h3>
+        <p class="lead">
+          Paste a wallet connection link.
+          We explain in plain words what is inside: the wallet service, relays, Lightning address and any extra settings.
+          The secret is detected and hidden.
+        </p>
+        <div class="field">
+          <label for="nw-text">Wallet connect link</label>
+          <textarea id="nw-text" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a wallet connection link"></textarea>
+        </div>
+        <div class="button-row">
+          <button type="button" id="nw-check" class="btn primary">Explain it</button>
+          <button type="button" id="nw-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="nw-result" class="result" aria-live="polite"></div>
+      </div>
+
+      <div id="signing-request" class="sub-panel">
+        <h3>Signing request explainer</h3>
+        <p class="lead">
+          Paste a signing request for a social event: the event an app wants you to sign, or a remote signer request, as JSON.
+          We explain what signing it would do: the kind, its tags, its content and any red flags.
+          Kinds that change your profile, follow list, deletions or relay list are marked as high impact. This tool never says a request is fine to approve.
+        </p>
+        <div class="field">
+          <label for="ns-text">Signing request for a social event (JSON)</label>
+          <textarea id="ns-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder='{"kind": 1, "content": "gm", "tags": []}'></textarea>
+        </div>
+        <div class="button-row">
+          <button type="button" id="ns-check" class="btn primary">Explain it</button>
+          <button type="button" id="ns-example-follows" class="btn">Try a follow list wipe</button>
+          <button type="button" id="ns-example-profile" class="btn">Try a profile change</button>
+          <button type="button" id="ns-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="ns-result" class="result" aria-live="polite"></div>
+      </div>
+
+      <div id="signer-link" class="sub-panel">
+        <h3>Remote signer link explainer</h3>
+        <p class="lead">
+          Paste a remote signer link (from your signer) or an app login link (from an app).
+          We show the public key, relays, the permissions asked for and the app's own name and web address.
+          A secret is hidden, and broad permissions are flagged.
+        </p>
+        <div class="field">
+          <label for="nl-text">Remote signer or app login link</label>
+          <textarea id="nl-text" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a remote signer or app login link"></textarea>
+        </div>
+        <div class="button-row">
+          <button type="button" id="nl-check" class="btn primary">Explain it</button>
+          <button type="button" id="nl-example-bunker" class="btn">Try a broad bunker link</button>
+          <button type="button" id="nl-clear" class="btn ghost">Clear</button>
+        </div>
+        <div id="nl-result" class="result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
          TOOL 4: Seed phrase and signing red flags
          =================================================================== -->
     <section id="red-flags" class="card tool-panel" role="tabpanel" aria-labelledby="flags-title">
@@ -310,7 +434,7 @@
           <a class="tool-card" href="nostr-report/">
             <span class="tool-name">When a Nostr note runs hidden code</span>
             <span class="tool-tag">Risk audit · Dec 2026</span>
-            <span class="tool-desc">A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe Nostr checklist.</span>
+            <span class="tool-desc">A Calm in chaos 🧘‍♂️ risk audit of the December 2026 Primal Web worm. What happened, similar incidents, how users and developers can stay safe, and a safe usage checklist.</span>
           </a>
         </li>
       </ul>
@@ -346,6 +470,7 @@
   <script src="js/address.js"></script>
   <script src="js/scamdm.js"></script>
   <script src="js/approval.js"></script>
+  <script src="js/paste-checks.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

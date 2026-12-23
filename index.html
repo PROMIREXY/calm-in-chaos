@@ -48,7 +48,7 @@
     </div>
     <nav class="wrap tool-nav" aria-label="Tools" role="tablist">
       <a href="#address-checker" role="tab" aria-selected="true" aria-controls="address-checker" id="tab-address">Address checker</a>
-      <a href="#dm-checker" role="tab" aria-selected="false" aria-controls="dm-checker" id="tab-dm">Scam DM checker</a>
+      <a href="#dm-checker" role="tab" aria-selected="false" aria-controls="dm-checker" id="tab-dm">Scam checker</a>
       <a href="#approval-explainer" role="tab" aria-selected="false" aria-controls="approval-explainer" id="tab-approval">Approval explainer</a>
       <a href="#paste-checks" role="tab" aria-selected="false" aria-controls="paste-checks" id="tab-paste-checks">Paste checks</a>
       <a href="#red-flags" role="tab" aria-selected="false" aria-controls="red-flags" id="tab-flags">Red flags</a>
@@ -109,27 +109,85 @@
     </section>
 
     <!-- ===================================================================
-         TOOL 2: Scam DM checker
+         TOOL 2: Scam checker (message checker and link checker)
          =================================================================== -->
     <section id="dm-checker" class="card tool-panel" role="tabpanel" aria-labelledby="dm-title">
-      <h2 id="dm-title">Scam DM checker</h2>
+      <h2 id="dm-title">Scam checker</h2>
       <p class="lead">
-        Paste a message you received. We look for the common tricks scammers use and explain each one.
-        This is a set of simple rules, so it can miss new scripts.
+        Check a suspicious message or a suspicious link before you reply, tap or pay.
+        Works for crypto messages and for everyday scams from SMS, WhatsApp, email and social media.
       </p>
 
-      <div class="field">
-        <label for="dm-text">Message to check</label>
-        <textarea id="dm-text" rows="6" spellcheck="false" placeholder="Paste the message here"></textarea>
+      <nav class="sub-nav two" aria-label="Scam checker tools">
+        <a href="#message-check" class="sub-tab" aria-controls="message-check">Message checker</a>
+        <a href="#link-checker" class="sub-tab" aria-controls="link-checker">Link checker</a>
+      </nav>
+
+      <div id="message-check" class="sub-panel">
+        <h3>Scam message checker</h3>
+        <p class="lead">
+          Paste a message you received: a crypto DM, a delivery text, a job offer, a bank alert or a message from someone asking for money.
+          We look for the common tricks scammers use, in crypto and in everyday life, and explain each one.
+          This is a set of simple rules, so it can miss new scripts.
+        </p>
+
+        <div class="field">
+          <label for="dm-text">Message to check</label>
+          <textarea id="dm-text" rows="6" spellcheck="false" placeholder="Paste the message here"></textarea>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="dm-check" class="btn primary">Check message</button>
+          <button type="button" id="dm-example" class="btn">Try a crypto scam example</button>
+          <button type="button" id="dm-example-delivery" class="btn">Try a fake delivery text</button>
+          <button type="button" id="dm-example-job" class="btn">Try a fake job offer</button>
+          <button type="button" id="dm-example-bank" class="btn">Try a fake bank alert</button>
+          <button type="button" id="dm-example-romance" class="btn">Try a romance scam</button>
+          <button type="button" id="dm-clear" class="btn ghost">Clear</button>
+        </div>
+
+        <div id="dm-result" class="result" aria-live="polite"></div>
       </div>
 
-      <div class="button-row">
-        <button type="button" id="dm-check" class="btn primary">Check message</button>
-        <button type="button" id="dm-example" class="btn">Try a scam example</button>
-        <button type="button" id="dm-clear" class="btn ghost">Clear</button>
-      </div>
+      <div id="link-checker" class="sub-panel">
+        <h3>Link checker</h3>
+        <p class="lead">
+          Paste a link from WhatsApp, SMS, email or anywhere else.
+          We read the text of the link and explain any warning signs in plain English, without opening it.
+          It spots lookalike spellings, brand names on the wrong site, an "@" that hides the real site,
+          lookalike characters, shortened links, raw IP addresses and links that try to run code.
+        </p>
+        <p class="note-box paste-warning">
+          <strong>A clean result does not prove a link is safe.</strong>
+          This check runs only in your browser. It never opens the link and never checks live lists of known scam sites.
+        </p>
 
-      <div id="dm-result" class="result" aria-live="polite"></div>
+        <div class="field">
+          <label for="link-text">Link to check</label>
+          <textarea id="link-text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://..."></textarea>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="link-check" class="btn primary">Check link</button>
+          <button type="button" id="link-example-lookalike" class="btn">Try a lookalike link</button>
+          <button type="button" id="link-example-brand" class="btn">Try a brand on the wrong site</button>
+          <button type="button" id="link-example-short" class="btn">Try a shortened link</button>
+          <button type="button" id="link-clear" class="btn ghost">Clear</button>
+        </div>
+
+        <div id="link-result" class="result" aria-live="polite"></div>
+
+        <details class="explainer">
+          <summary>How to read a link yourself</summary>
+          <ul class="plain-list">
+            <li>Find the site name: it is the part right after https:// and before the first single "/". If there is an "@", the real site is the part after the "@".</li>
+            <li>Read the site name from right to left. In <code>paypal.secure-login.xyz</code> the real site is secure-login.xyz, not PayPal.</li>
+            <li>Look for small spelling changes, like paypa1, arnazon or micros0ft.</li>
+            <li>Shortened links and links made only of numbers hide who runs the site.</li>
+            <li>When in doubt, do not tap. Open the official app or type the official address yourself.</li>
+          </ul>
+        </details>
+      </div>
     </section>
 
 
@@ -469,6 +527,7 @@
   <script src="js/sha256.js"></script>
   <script src="js/address.js"></script>
   <script src="js/scamdm.js"></script>
+  <script src="js/linkcheck.js"></script>
   <script src="js/approval.js"></script>
   <script src="js/paste-checks.js"></script>
   <script src="js/app.js"></script>

@@ -915,5 +915,329 @@ test('the old anchor aliases are gone from the page and from app.js', () => {
   assert.doesNotMatch(app, /OLD_ANCHORS/);
 });
 
+// ---------------------------------------------------------------------------
+console.log('\nScam message checker: everyday scams');
+// ---------------------------------------------------------------------------
+function flagIds(result) { return result.flags.map((f) => f.id); }
+
+const EVERYDAY_HIGH = {
+  'fake delivery text with a customs fee and a link':
+    'DHL: Your parcel is on hold due to an unpaid customs fee of $1.99. Please pay within 24 hours to release it: http://dhl-redelivery.top/pay',
+  'missed package asking to confirm the address':
+    'USPS: We could not deliver your package. Please confirm your address within 24 hours: bit.ly/usps-addr',
+  'fake job offer with daily pay, WhatsApp and a registration fee':
+    'Hello dear, we are hiring for part-time online jobs. Earn $300 daily by completing simple tasks like liking videos. No experience needed. Contact our HR on WhatsApp. A small registration fee is required to start.',
+  'fake bank alert: account suspended, verify now':
+    'Dear customer, your bank account has been suspended due to unusual activity. Verify your identity immediately to avoid closure.',
+  'fake bank alert asking for the OTP':
+    'Your card has been blocked. Please send me the OTP you just received so I can verify your account.',
+  'romance scam asking for gift cards':
+    'Good morning my dear love. I am stuck at the airport and my card was blocked. Please buy me two Google Play gift cards and send me the codes. I promise to pay you back soon, sweetheart.',
+  'romance scam with affection and a money request':
+    'I love you so much baby. I need you to buy me Google Play gift cards and send the codes.',
+  'impersonation: "mum, this is my new number"':
+    'Hey mum, I lost my phone. This is my new number. Can you send me 200?',
+  'request for BVN and NIN':
+    'Kindly send your BVN and NIN to update your account.',
+  'request for card details after a failed payment':
+    'Your Netflix payment failed. Update your card details here.'
+};
+Object.keys(EVERYDAY_HIGH).forEach((name) => {
+  test('everyday High risk: ' + name, () => {
+    const result = ScamDm.analyzeMessage(EVERYDAY_HIGH[name]);
+    assert.strictEqual(result.level, 'High', 'got ' + result.level + ' with score ' + result.score + ' flags ' + flagIds(result));
+    assert.ok(result.flags.every((f) => f.why.length > 20 && f.title.length > 5), 'each flag explains itself');
+  });
+});
+
+test('fake delivery text is labelled as a delivery scam', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage(EVERYDAY_HIGH['fake delivery text with a customs fee and a link'])).includes('fake-delivery'));
+});
+test('fake job offer is labelled as a job or task scam', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage(EVERYDAY_HIGH['fake job offer with daily pay, WhatsApp and a registration fee'])).includes('fake-job-offer'));
+});
+test('fake bank alert is labelled as a bank alert', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage(EVERYDAY_HIGH['fake bank alert: account suspended, verify now'])).includes('fake-bank-alert'));
+});
+test('romance scam is labelled as romance or impersonation', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage(EVERYDAY_HIGH['romance scam asking for gift cards'])).includes('romance-impersonation'));
+});
+test('OTP request is labelled as asking for codes', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage('Please send me the OTP you just received.')).includes('asks-for-codes'));
+});
+test('asking for a PIN or password is flagged', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage('Please reply with your card PIN to continue.')).includes('asks-for-codes'));
+  assert.ok(flagIds(ScamDm.analyzeMessage('Send us your password so we can check your account.')).includes('asks-for-codes'));
+});
+test('asking for an SSN or card number is flagged as personal details', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage('Please confirm your SSN and date of birth.')).includes('asks-for-personal-details'));
+  assert.ok(flagIds(ScamDm.analyzeMessage('Enter your card number and CVV to reschedule.')).includes('asks-for-personal-details'));
+});
+test('task scam: liking videos for pay', () => {
+  const r = ScamDm.analyzeMessage('Get paid to like videos and rate products. Message me on Telegram to start earning.');
+  assert.ok(flagIds(r).includes('fake-job-offer'), flagIds(r).join(','));
+});
+test('moving to WhatsApp for a private investment chat is flagged', () => {
+  const r = ScamDm.analyzeMessage('Let us move to WhatsApp, this app is not private. I have a great investment opportunity for you.');
+  assert.notStrictEqual(r.level, 'Low');
+});
+test('a link that runs code inside a message is flagged', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage('Open this: javascript:alert(1)')).includes('code-or-hidden-links'));
+  assert.ok(flagIds(ScamDm.analyzeMessage('See data:text/html,<h1>Login</h1>')).includes('code-or-hidden-links'));
+});
+test('a link with an @ hiding the real site, or a raw IP, is flagged inside a message', () => {
+  assert.ok(flagIds(ScamDm.analyzeMessage('Login here https://paypal.com@evil-site.example/login')).includes('code-or-hidden-links'));
+  assert.ok(flagIds(ScamDm.analyzeMessage('Open http://192.0.2.55/verify')).includes('code-or-hidden-links'));
+});
+
+const EVERYDAY_CLEAN = [
+  'Hi John, please find attached the report for Monday. Let me know your thoughts.',
+  'Your OTP for login is 552211. Do not share this code with anyone, including bank staff.',
+  'Never share your verification code or PIN with anyone.',
+  'Your Amazon order has shipped and will arrive tomorrow.',
+  'The delivery fee is 500 naira, payable to the rider on arrival.',
+  'Your package was delivered today at 2pm. Thank you for shopping with us.',
+  'Happy birthday my love! Dinner is at 7 tonight.',
+  'I love you. Can you send me the photos from the party?',
+  'We are hiring a frontend developer. Please apply on our careers page.',
+  'Hi, are we still meeting for the interview tomorrow at 10am?',
+  'Your bank: You spent N5,000 at Shoprite. Balance: N20,000.',
+  'Your card ending 1234 was used for a purchase of $45. If this was not you, call the number on the back of your card.',
+  'Dear customer, thank you for banking with us. Your statement is ready in the app.',
+  'Please update your profile picture.',
+  'Can you send me the money you owe me for lunch?',
+  'Mum, I am at school, can you pick me up?',
+  'Your verification code is 483920. Do not share it with anyone.'
+];
+EVERYDAY_CLEAN.forEach((msg) => {
+  test('everyday Low risk: ' + msg.slice(0, 50), () => {
+    const r = ScamDm.analyzeMessage(msg);
+    assert.strictEqual(r.level, 'Low', 'got ' + r.level + ' score ' + r.score + ' flags ' + flagIds(r));
+  });
+});
+test('everyday results still carry the "does not mean safe" note and advice covers codes', () => {
+  const r = ScamDm.analyzeMessage(EVERYDAY_HIGH['request for BVN and NIN']);
+  assert.match(r.note, /does not mean safe/i);
+  assert.match(r.advice, /codes/i);
+});
+test('non-string input does not crash the message checker', () => {
+  assert.strictEqual(ScamDm.analyzeMessage(null).empty, true);
+  assert.strictEqual(ScamDm.analyzeMessage(undefined).empty, true);
+});
+
+// ---------------------------------------------------------------------------
+console.log('\nLink checker');
+// ---------------------------------------------------------------------------
+const LinkCheck = require('../js/linkcheck.js');
+function linkIds(r) { return r.flags.map((f) => f.id); }
+
+const LOOKALIKES = ['https://paypa1.com/login', 'http://arnazon.com', 'g00gle.com', 'micros0ft.com', 'whatsapp-verify.com',
+  'https://faceb00k.com', 'https://rnicrosoft.com', 'https://paypa1-login.com', 'https://app1e.com', 'https://amaz0n.com'];
+LOOKALIKES.forEach((link) => {
+  test('lookalike domain is High: ' + link, () => {
+    const r = LinkCheck.checkLink(link);
+    assert.strictEqual(r.level, 'High', r.level + ' ' + linkIds(r));
+    assert.ok(linkIds(r).includes('lookalike-domain'), linkIds(r).join(','));
+    assert.match(r.flags.find((f) => f.id === 'lookalike-domain').why, /copy|spelling|glance/i);
+  });
+});
+
+['https://paypal.secure-login.xyz/signin', 'dhl.track-parcel.top', 'https://whatsapp.com.secure-login.top',
+  'https://secure-login.paypal.com.evil.ru/', 'https://accounts.google.com.evil.com', 'https://icloud.com-verify.xyz'].forEach((link) => {
+  test('brand name on a different site is High: ' + link, () => {
+    const r = LinkCheck.checkLink(link);
+    assert.strictEqual(r.level, 'High', r.level + ' ' + linkIds(r));
+    assert.ok(linkIds(r).includes('brand-wrong-domain'), linkIds(r).join(','));
+  });
+});
+
+test('"@" in the link hides the real site, and the real site is reported', () => {
+  const r = LinkCheck.checkLink('https://paypal.com@evil.example/login');
+  assert.strictEqual(r.level, 'High');
+  assert.ok(linkIds(r).includes('at-sign'));
+  assert.strictEqual(r.host, 'evil.example');
+  assert.ok(r.parts.some((p) => p.label === 'Site the browser would go to' && p.value === 'evil.example'));
+});
+test('user:password@ before the host is also flagged', () => {
+  assert.ok(linkIds(LinkCheck.checkLink('https://user:pass@example.com')).includes('at-sign'));
+});
+test('an email address (mailto:) is not treated as a hidden site', () => {
+  assert.ok(!linkIds(LinkCheck.checkLink('mailto:someone@example.com')).includes('at-sign'));
+});
+
+test('punycode lookalike (xn--) is flagged and shown as readable letters', () => {
+  const r = LinkCheck.checkLink('https://xn--pypal-4ve.com');
+  assert.strictEqual(r.level, 'High');
+  assert.ok(linkIds(r).includes('lookalike-chars'));
+  assert.ok(r.flags[0].evidence.join(' ').includes('U+0430'));
+});
+test('Cyrillic lookalike letter is flagged', () => {
+  const r = LinkCheck.checkLink('https://\u0430pple.com');
+  assert.strictEqual(r.level, 'High');
+  assert.ok(linkIds(r).includes('lookalike-chars'));
+});
+test('Greek omicron lookalike mixed into a Latin name is flagged', () => {
+  const r = LinkCheck.checkLink('https://g\u03BFgle.com');
+  assert.ok(linkIds(r).includes('lookalike-chars'), linkIds(r).join(','));
+});
+test('a site name written fully in another language is not called a lookalike', () => {
+  ['https://b\u00FCcher.de', 'https://\u043F\u0440\u0438\u043C\u0435\u0440.\u0440\u0444', 'https://xn--e1afmkfd.xn--p1ai'].forEach((link) => {
+    const r = LinkCheck.checkLink(link);
+    assert.ok(!linkIds(r).includes('lookalike-chars'), link + ' ' + linkIds(r));
+    assert.strictEqual(r.level, 'Low');
+  });
+});
+test('invisible zero-width characters are flagged', () => {
+  const r = LinkCheck.checkLink('https://example.com/\u200Bhidden');
+  assert.ok(linkIds(r).includes('invisible'));
+  assert.notStrictEqual(r.level, 'Low');
+  assert.ok(linkIds(LinkCheck.checkLink('https://pay\uFEFFpal.com')).includes('invisible'));
+});
+
+['bit.ly/3abc', 'https://tinyurl.com/abc', 'https://t.co/abc', 'cutt.ly/abc', 'https://rb.gy/x', 'https://is.gd/x',
+  'https://ow.ly/x', 'https://shorturl.at/x', 'Check this https://t.co/abc out'].forEach((link) => {
+  test('shortened link is flagged: ' + link, () => {
+    const r = LinkCheck.checkLink(link);
+    assert.ok(linkIds(r).includes('shortener'), linkIds(r).join(','));
+    assert.strictEqual(r.level, 'Medium');
+  });
+});
+test('a shortener name used as a subdomain of another site is not called a shortener', () => {
+  assert.ok(!linkIds(LinkCheck.checkLink('https://bit.ly.evil.com')).includes('shortener'));
+});
+
+test('raw IPv4 address is flagged', () => {
+  const r = LinkCheck.checkLink('http://192.168.0.1/login');
+  assert.strictEqual(r.level, 'High');
+  assert.ok(linkIds(r).includes('ip-address'));
+});
+test('raw IPv6 address is flagged', () => {
+  ['http://[2001:db8::1]:8080/', 'https://[::1]/'].forEach((link) => {
+    assert.ok(linkIds(LinkCheck.checkLink(link)).includes('ip-address'), link);
+  });
+});
+test('IP address written as a plain number or hex is flagged', () => {
+  assert.ok(linkIds(LinkCheck.checkLink('https://2130706433/')).includes('ip-address'));
+  assert.ok(linkIds(LinkCheck.checkLink('https://0x7f000001')).includes('ip-address'));
+});
+test('unusual port is flagged, default ports are not', () => {
+  assert.ok(linkIds(LinkCheck.checkLink('http://example.com:8443/verify')).includes('odd-port'));
+  assert.ok(!linkIds(LinkCheck.checkLink('https://example.com:443/')).includes('odd-port'));
+});
+test('http login link is flagged more strongly than plain http', () => {
+  const login = LinkCheck.checkLink('http://example.com/login');
+  assert.ok(linkIds(login).includes('http-login'));
+  const plain = LinkCheck.checkLink('http://example.com');
+  assert.ok(linkIds(plain).includes('http'));
+  assert.strictEqual(plain.level, 'Low');
+});
+
+['javascript:alert(1)', 'JAVASCRIPT:alert(1)', '  javascript:alert(document.cookie)  ', 'vbscript:msgbox(1)', 'data:text/html,<h1>hi</h1>'].forEach((link) => {
+  test('link that tries to run code or hides a page is High: ' + link.trim(), () => {
+    const r = LinkCheck.checkLink(link);
+    assert.strictEqual(r.level, 'High');
+    assert.ok(linkIds(r).includes('code-link'));
+  });
+});
+
+test('encoded characters in the site part are flagged', () => {
+  assert.ok(linkIds(LinkCheck.checkLink('https://ex%40ample.com')).includes('encoded'));
+});
+
+const CLEAN_LINKS = ['https://www.paypal.com/ng/home', 'https://example.com', 'https://accounts.google.com',
+  'https://www.amazon.co.uk/gp', 'https://gtbank.com', 'https://login.microsoftonline.com', 'https://bbc.co.uk',
+  'https://en.wikipedia.org/wiki/Phishing', 'https://github.com/PROMIREXY/calm-in-chaos',
+  'https://promirexy.github.io/calm-in-chaos/', 'https://docs.google.com/document/d/abc', 'https://chat.whatsapp.com/abc',
+  'https://wa.me/12345', 'https://google.de', 'https://paypal.com.ng', 'https://apple.com.cn',
+  '<https://example.com>.', 'see (https://example.com).'];
+CLEAN_LINKS.forEach((link) => {
+  test('clean link has no warning signs: ' + link, () => {
+    const r = LinkCheck.checkLink(link);
+    assert.strictEqual(r.level, 'Low', r.level + ' ' + linkIds(r));
+    assert.strictEqual(r.flags.length, 0, linkIds(r).join(','));
+  });
+});
+test('a clean result says it does NOT prove the link is safe, and mentions no live lists', () => {
+  const r = LinkCheck.checkLink('https://example.com');
+  assert.match(r.note, /does NOT prove a link is safe/);
+  assert.match(r.note, /live lists/);
+  assert.match(r.advice, /does not prove it is safe/);
+});
+test('every link result, flagged or not, carries the honest note', () => {
+  ['https://paypa1.com', 'bit.ly/x', 'javascript:alert(1)', 'https://example.com'].forEach((link) => {
+    assert.match(LinkCheck.checkLink(link).note, /does NOT prove a link is safe/);
+  });
+});
+test('empty input is marked empty', () => {
+  assert.strictEqual(LinkCheck.checkLink('   ').empty, true);
+  assert.strictEqual(LinkCheck.checkLink('').empty, true);
+  assert.strictEqual(LinkCheck.checkLink(null).empty, true);
+});
+test('text that is not a link is reported as unreadable, not as safe', () => {
+  const r = LinkCheck.checkLink('hello world');
+  assert.strictEqual(r.level, 'invalid');
+  assert.match(r.note, /does NOT prove/);
+});
+test('uppercase hosts are handled', () => {
+  assert.strictEqual(LinkCheck.checkLink('HTTPS://WWW.PAYPAL.COM/').level, 'Low');
+  assert.strictEqual(LinkCheck.checkLink('HTTPS://PAYPA1.COM/').level, 'High');
+});
+test('very long input does not crash', () => {
+  const r = LinkCheck.checkLink('https://example.com/' + 'a'.repeat(20000));
+  assert.strictEqual(r.level, 'Low');
+});
+test('flags are sorted with the strongest first', () => {
+  const r = LinkCheck.checkLink('http://arnazon.com');
+  for (let i = 1; i < r.flags.length; i++) assert.ok(r.flags[i - 1].weight >= r.flags[i].weight);
+});
+
+// ---------------------------------------------------------------------------
+console.log('\nScam and link checkers: page wiring');
+// ---------------------------------------------------------------------------
+test('homepage loads linkcheck.js before app.js and keeps the strict CSP and share link', () => {
+  const html = readRoot('index.html');
+  assert.ok(html.indexOf('src="js/linkcheck.js"') !== -1);
+  assert.ok(html.indexOf('src="js/linkcheck.js"') < html.indexOf('src="js/app.js"'));
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/promirexy\.github\.io\/calm-in-chaos\/">/);
+});
+test('the Scam checker tab holds the message checker and the link checker', () => {
+  const html = readRoot('index.html');
+  assert.match(html, /<a href="#dm-checker" role="tab"[^>]*>Scam checker<\/a>/);
+  assert.match(html, /<h3>Scam message checker<\/h3>/);
+  assert.match(html, /<h3>Link checker<\/h3>/);
+  ['message-check', 'link-checker'].forEach((id) => {
+    assert.ok(html.indexOf('id="' + id + '"') !== -1, id);
+    assert.ok(html.indexOf('href="#' + id + '"') !== -1, 'link to ' + id);
+  });
+  ['dm-example-delivery', 'dm-example-job', 'dm-example-bank', 'dm-example-romance'].forEach((id) => {
+    assert.ok(html.indexOf('id="' + id + '"') !== -1, id);
+  });
+  ['link-example-lookalike', 'link-example-brand', 'link-example-short'].forEach((id) => {
+    assert.ok(html.indexOf('id="' + id + '"') !== -1, id);
+  });
+});
+test('the link checker shows the honest "clean does not prove safe" notice on the page', () => {
+  const html = readRoot('index.html');
+  const start = html.indexOf('<div id="link-checker"');
+  const panel = html.slice(start, html.indexOf('</section>', start));
+  assert.match(panel, /A clean result does not prove a link is safe/);
+  assert.match(panel, /never checks live lists/);
+});
+test('linkcheck.js uses no innerHTML, storage or network calls', () => {
+  const code = readRoot('js/linkcheck.js')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
+    .replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /\.innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+  assert.doesNotMatch(code, /localStorage|sessionStorage|indexedDB|document\.cookie/);
+  assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
+});
+test('the new tools and page text never name another platform', () => {
+  ['js/linkcheck.js', 'js/scamdm.js'].forEach((f) => {
+    assert.doesNotMatch(readRoot(f), new RegExp('n' + 'ostr', 'i'), f);
+  });
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed\n');
 process.exit(failed === 0 ? 0 : 1);

@@ -238,3 +238,7 @@ body.tabbed .sub-panel[hidden] { display: none; }
   .sub-nav a:last-child:nth-child(odd) { grid-column: auto; }
 }
 .anchor-alias { display: block; height: 0; }
+
+/* Scam checker: two sub-tools side by side on every screen size */
+.sub-nav.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#link-text { font-family: var(--mono); font-size: 0.95rem; word-break: break-all; }

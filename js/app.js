@@ -232,11 +232,113 @@
     dmBox.value = DM_EXAMPLE;
     checkMessage();
   });
+
+  // Made up everyday scam messages so visitors can see how the tool works.
+  var DM_EVERYDAY_EXAMPLES = {
+    'dm-example-delivery':
+      'DHL: Your parcel is on hold due to an unpaid customs fee of $1.99. ' +
+      'Please pay within 24 hours to release it: http://dhl-redelivery.top/pay',
+    'dm-example-job':
+      'Hello dear, we are hiring for part-time online jobs. Earn $300 daily by completing simple tasks like liking videos. ' +
+      'No experience needed. Contact our HR on WhatsApp. A small registration fee is required to start.',
+    'dm-example-bank':
+      'Dear customer, your bank account has been suspended due to unusual activity. ' +
+      'Verify your identity immediately to avoid closure: https://bank-secure-verify.xyz and reply with the OTP you receive.',
+    'dm-example-romance':
+      'Good morning my dear love. I am stuck at the airport and my card was blocked. ' +
+      'Please buy me two Google Play gift cards and send me the codes. I promise to pay you back soon, sweetheart.'
+  };
+  Object.keys(DM_EVERYDAY_EXAMPLES).forEach(function (buttonId) {
+    var button = document.getElementById(buttonId);
+    if (!button) return;
+    button.addEventListener('click', function () {
+      dmBox.value = DM_EVERYDAY_EXAMPLES[buttonId];
+      checkMessage();
+    });
+  });
   document.getElementById('dm-clear').addEventListener('click', function () {
     dmBox.value = '';
     clear(dmResult);
     dmBox.focus();
   });
+
+  // ---------------------------------------------------------------------------
+  // Link checker
+  // ---------------------------------------------------------------------------
+  var CalmLinkCheck = window.CalmLinkCheck;
+  var linkBox = document.getElementById('link-text');
+  var linkResult = document.getElementById('link-result');
+
+  // Made up examples. The lookalike and wrong-site names are not real services.
+  var LINK_EXAMPLES = {
+    'link-example-lookalike': 'https://paypa1.com/login',
+    'link-example-brand': 'https://dhl.track-parcel.top/fee',
+    'link-example-short': 'Your parcel is waiting: bit.ly/3xAmPl3'
+  };
+
+  var LINK_LEVEL_TEXT = {
+    High: '\uD83D\uDED1 High risk',
+    Medium: '\u26A0\uFE0F Medium risk',
+    Low: '\u2139\uFE0F No warning signs found (not the same as safe)',
+    invalid: '\u2753 Not a link we can read'
+  };
+
+  function checkLink() {
+    var analysis = CalmLinkCheck.checkLink(linkBox.value);
+    clear(linkResult);
+    if (analysis.empty) return;
+
+    var banner = el('div', 'status ' + (analysis.level === 'invalid' ? 'caution' : analysis.level.toLowerCase()));
+    banner.appendChild(el('p', 'status-title', LINK_LEVEL_TEXT[analysis.level]));
+    banner.appendChild(el('p', '', analysis.advice));
+    linkResult.appendChild(banner);
+
+    // The parts of the link, so the visitor can see where it would really go
+    analysis.parts.forEach(function (part) {
+      linkResult.appendChild(el('div', 'kv-label', part.label));
+      linkResult.appendChild(el('div', 'kv-value', part.value));
+    });
+
+    if (analysis.level !== 'invalid') {
+      if (analysis.flags.length === 0) {
+        linkResult.appendChild(el('p', '', 'No warning signs found in the text of this link.'));
+      } else {
+        linkResult.appendChild(el('h3', '', 'Warning signs found (' + analysis.flags.length + ')'));
+      }
+      analysis.flags.forEach(function (flag) {
+        var card = el('div', 'flag' + (flag.weight >= 4 ? ' strong' : ''));
+        card.appendChild(el('h3', '', flag.title));
+        card.appendChild(el('p', '', flag.why));
+        if (flag.evidence.length) {
+          var found = el('p', 'found', 'Found: ');
+          flag.evidence.slice(0, 5).forEach(function (snippet, index) {
+            if (index > 0) found.appendChild(document.createTextNode(', '));
+            found.appendChild(el('q', '', snippet));
+          });
+          card.appendChild(found);
+        }
+        linkResult.appendChild(card);
+      });
+    }
+
+    // The honest note, always shown
+    linkResult.appendChild(el('p', 'note-box', analysis.note));
+  }
+
+  if (linkBox && linkResult && CalmLinkCheck) {
+    document.getElementById('link-check').addEventListener('click', checkLink);
+    Object.keys(LINK_EXAMPLES).forEach(function (buttonId) {
+      document.getElementById(buttonId).addEventListener('click', function () {
+        linkBox.value = LINK_EXAMPLES[buttonId];
+        checkLink();
+      });
+    });
+    document.getElementById('link-clear').addEventListener('click', function () {
+      linkBox.value = '';
+      clear(linkResult);
+      linkBox.focus();
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Approval explainer
@@ -441,6 +543,33 @@
     wirePasteTool('nl', CalmPasteChecks.explainSignerLink, { 'nl-example-bunker': PASTE_EXAMPLES.bunker });
   }
 
+  // The message checker and the link checker live inside the Scam checker tab.
+  var SCAM_SUB_IDS = ['message-check', 'link-checker'];
+  var currentScamSub = SCAM_SUB_IDS[0];
+
+  function showScamSub(id) {
+    if (SCAM_SUB_IDS.indexOf(id) === -1) id = currentScamSub;
+    currentScamSub = id;
+    SCAM_SUB_IDS.forEach(function (subId) {
+      var panel = document.getElementById(subId);
+      if (panel) panel.hidden = subId !== id;
+    });
+    document.querySelectorAll('#dm-checker .sub-nav .sub-tab').forEach(function (link) {
+      if (link.getAttribute('aria-controls') === id) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  document.querySelectorAll('#dm-checker .sub-nav .sub-tab').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      var id = link.getAttribute('aria-controls');
+      showScamSub(id);
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      else location.hash = id;
+    });
+  });
+
   // The five paste checks live inside one tab. Each has its own link, such as
   // #key-leak, which opens the Paste checks tab with that tool showing.
   var PASTE_SUB_IDS = ['hidden-code', 'key-leak', 'wallet-link', 'signing-request', 'signer-link'];
@@ -454,13 +583,13 @@
       var panel = document.getElementById(subId);
       if (panel) panel.hidden = subId !== id;
     });
-    document.querySelectorAll('.sub-nav .sub-tab').forEach(function (link) {
+    document.querySelectorAll('#paste-checks .sub-nav .sub-tab').forEach(function (link) {
       if (link.getAttribute('aria-controls') === id) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
   }
 
-  document.querySelectorAll('.sub-nav .sub-tab').forEach(function (link) {
+  document.querySelectorAll('#paste-checks .sub-nav .sub-tab').forEach(function (link) {
     link.addEventListener('click', function (event) {
       event.preventDefault();
       var id = link.getAttribute('aria-controls');
@@ -478,9 +607,12 @@
 
   function showPanel(id) {
     var subId = null;
+    var scamSubId = null;
     if (PASTE_SUB_IDS.indexOf(id) !== -1) { subId = id; id = 'paste-checks'; }
+    if (SCAM_SUB_IDS.indexOf(id) !== -1) { scamSubId = id; id = 'dm-checker'; }
     if (PANEL_IDS.indexOf(id) === -1) id = 'address-checker';
     if (id === 'paste-checks') showPasteSub(subId);
+    if (id === 'dm-checker') showScamSub(scamSubId);
     document.body.classList.add('tabbed');
     PANEL_IDS.forEach(function (panelId) {
       var panel = document.getElementById(panelId);
@@ -526,7 +658,7 @@
   });
   window.addEventListener('hashchange', function () {
     var id = location.hash.replace(/^#/, '');
-    if (PANEL_IDS.indexOf(id) !== -1 || PASTE_SUB_IDS.indexOf(id) !== -1) showPanel(id);
+    if (PANEL_IDS.indexOf(id) !== -1 || PASTE_SUB_IDS.indexOf(id) !== -1 || SCAM_SUB_IDS.indexOf(id) !== -1) showPanel(id);
   });
   showPanel(location.hash.replace(/^#/, '') || 'address-checker');
 })();

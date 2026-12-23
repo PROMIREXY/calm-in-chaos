@@ -336,6 +336,216 @@
         // One pressure phrase is mild. Several together are a real pattern.
         return { weight: evidence.length >= 2 ? 3 : 1, evidence: evidence };
       }
+    },
+
+    // =========================================================================
+    // Everyday scams: delivery texts, job offers, bank alerts, romance and
+    // impersonation, and requests for codes, passwords or personal details.
+    // These rules work the same way: if the words match, the rule adds points.
+    // =========================================================================
+
+    // --- Fake delivery texts ---------------------------------------------------
+    {
+      id: 'fake-delivery',
+      title: 'Looks like a fake delivery or parcel text',
+      why: 'Fake delivery texts pretend to be from a courier or the post office. They say a parcel is held, missed or waiting, often for a small "customs" or "redelivery" fee, and link to a page that steals your card details. Real couriers let you track a parcel in their own app or website. Do not use the link in the text.',
+      test: function (text) {
+        var delivery = /\b(?:parcel|package|packages|delivery|deliveries|courier|shipment|shipping|dhl|fedex|ups|usps|royal\s+mail|dpd|evri|nipost|post\s+office|dispatch(?:ed)?|customs)\b/i;
+        if (!delivery.test(text)) return null;
+        var patterns = [
+          /\b(?:customs|redelivery|re-delivery|clearance|release|storage)\s+(?:fee|fees|charge|charges|cost|payment|duty|duties)\b|\b(?:pay|paying|settle)\b[^.\n]{0,20}\b(?:delivery|shipping|handling)\s+(?:fee|fees|charge|charges)\b|\b(?:delivery|shipping|handling)\s+(?:fee|fees|charge)\b[^.\n]{0,40}\b(?:to\s+(?:release|receive|redeliver)|link|click|https?:|www\.)/gi,
+          /\b(?:unpaid|outstanding|pending|overdue|missing)\s+(?:customs\s+)?(?:fee|fees|duty|duties|postage|charges?|payment)\b/gi,
+          /\b(?:parcel|package|shipment|delivery|item)\b[^.\n]{0,40}\b(?:on\s+hold|held|pending|returned|awaiting|waiting|stuck|suspended|failed|unsuccessful|could\s+not\s+be\s+delivered|cannot\s+be\s+delivered|unable\s+to\s+(?:be\s+)?deliver(?:ed)?|not\s+delivered)\b/gi,
+          /\b(?:missed|failed|unsuccessful)\s+(?:delivery|attempt)\b/gi,
+          /\b(?:attempted\s+to\s+deliver|we\s+missed\s+you)\b/gi,
+          /\b(?:confirm|update|verify|correct|complete|provide)\b[^.\n]{0,20}\b(?:delivery\s+|shipping\s+|your\s+)?address\b/gi,
+          /\b(?:incomplete|incorrect|invalid|wrong|insufficient)\s+(?:delivery\s+|shipping\s+)?address\b/gi,
+          /\b(?:re-?schedule|schedule|arrange)\b[^.\n]{0,20}\b(?:delivery|redelivery|re-delivery)\b/gi,
+          /\bpay\b[^.\n]{0,25}\b(?:to\s+)?(?:release|receive|unlock|redeliver)\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        });
+        return evidence.length ? { weight: 4, evidence: unique(evidence) } : null;
+      }
+    },
+
+    // --- Fake job offers -------------------------------------------------------
+    {
+      id: 'fake-job-offer',
+      title: 'Looks like a fake job offer or task scam',
+      why: 'Fake job offers promise easy money for simple online tasks, such as liking videos, rating products or "reviewing" apps. They often move you to WhatsApp or Telegram and then ask for a fee, deposit or "upgrade" before you can withdraw. A real employer pays you; it never asks you to pay to start work.',
+      test: function (text) {
+        var patterns = [
+          /\b(?:registration|application|training|joining|onboarding|starter|processing|activation|membership|sign[\s-]?up)\s+fee\b/gi,
+          /\b(?:pay|deposit|send)\b[^.\n]{0,30}\b(?:to\s+)?(?:start|begin|unlock|activate|join|withdraw|receive\s+(?:your\s+)?(?:salary|earnings|commission))\b/gi,
+          /\bearn\b[^.\n]{0,25}\b(?:daily|per\s+day|a\s+day|every\s+day|weekly|per\s+week|hourly|per\s+hour)\b/gi,
+          /\b(?:daily|weekly)\s+(?:pay|income|earnings?|salary|payment)\b/gi,
+          /[$£€₦]\s?\d[\d,.]*\s*(?:-|to)\s*[$£€₦]?\s?\d[\d,.]*\s*(?:daily|per\s+day|a\s+day|weekly)/gi,
+          /\b(?:like|liking|rating|rate|review|reviewing|subscribe|subscribing|watch|watching|follow|following)\b[^.\n]{0,30}\b(?:videos?|products?|apps?|movies?|hotels?|posts?|accounts?|songs?)\b[^.\n]{0,40}\b(?:earn|paid|pay|money|income|commission|salary|profit)\b/gi,
+          /\b(?:earn|paid|pay|money|income|commission)\b[^.\n]{0,40}\b(?:lik(?:e|ing)|rating|review(?:ing)?|watching|subscrib(?:e|ing))\b[^.\n]{0,30}\b(?:videos?|products?|apps?|movies?|posts?)\b/gi,
+          /\b(?:simple|easy|online|daily)\s+tasks?\b/gi,
+          /\btask\s+(?:scam|job|commission|bonus)\b/gi,
+          /\b(?:work|job|earn(?:ing)?)\s+from\s+home\b[^.\n]{0,60}\b(?:no\s+experience|easy|simple|daily|whatsapp|telegram|earn)\b/gi,
+          /\b(?:part[\s-]?time|online|remote)\s+(?:job|jobs|work|position|vacancy)\b[^.\n]{0,80}\b(?:whatsapp|telegram)\b/gi,
+          /\b(?:whatsapp|telegram)\b[^.\n]{0,80}\b(?:part[\s-]?time|online|remote)\s+(?:job|jobs|work|position|vacancy)\b/gi,
+          /\b(?:job|jobs|work|position|vacancy|hiring|recruit\w*)\b[^.\n]{0,80}\b(?:contact|message|text|chat|dm|reach)\s+(?:us|me|hr)?\s*(?:on|via|through|at)?\s*(?:whatsapp|telegram)\b/gi,
+          /\bno\s+experience\s+(?:needed|required|necessary)\b[^.\n]{0,60}\b(?:earn|income|daily|salary|paid|hiring|job)\b/gi,
+          /\b(?:prepaid|optimize|optimise|complete)\b[^.\n]{0,30}\b(?:tasks?|orders?)\b[^.\n]{0,40}\b(?:commission|earn|profit|bonus)\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        });
+        return evidence.length ? { weight: 5, evidence: unique(evidence) } : null;
+      }
+    },
+
+    // --- Fake bank or account alerts ---------------------------------------------
+    {
+      id: 'fake-bank-alert',
+      title: 'Looks like a fake bank or account alert',
+      why: 'Fake bank and account alerts say your account, card or profile is suspended, frozen, locked or blocked, or that you must "verify" urgently. The link leads to a copy of the login page that steals your password, PIN or codes. Banks do not fix accounts through links in texts. Call the number on your card or in the official app.',
+      test: function (text) {
+        var patterns = [
+          /\b(?:bank\s+)?(?:account|card|profile|online\s+banking|mobile\s+banking|banking\s+app)\b[^.\n]{0,30}\b(?:has\s+been|have\s+been|will\s+be|is|are|was|been)\s+(?:temporarily\s+)?(?:suspended|frozen|locked|blocked|restricted|disabled|limited|deactivated|compromised|on\s+hold)\b/gi,
+          /\b(?:suspended|frozen|locked|blocked|restricted|disabled|deactivated)\b[^.\n]{0,15}\b(?:account|card|profile)\b/gi,
+          /\b(?:unusual|suspicious|unauthori[sz]ed|irregular)\s+(?:activity|sign[\s-]?in|login|transaction|transactions|access)\b[^.\n]{0,60}\b(?:verify|confirm|secure|click|link|update|suspend\w*|lock\w*|block\w*)\b/gi,
+          /\b(?:verify|confirm|update|validate|reactivate|restore|unlock|re-?activate)\s+(?:your\s+)?(?:bank\s+|online\s+banking\s+|mobile\s+banking\s+)?(?:account|identity|information|details|card|banking)\b/gi,
+          /\b(?:kyc|bvn|nin)\s+(?:update|verification|re-?validation|validation|link\w*)\b/gi,
+          /\b(?:account|card)\b[^.\n]{0,30}\b(?:will\s+be|shall\s+be)\s+(?:closed|deactivated|terminated|suspended|permanently\s+\w+)\b/gi,
+          /\b(?:payment|billing|subscription)\s+(?:method\s+)?(?:failed|declined|problem|issue|expired)\b[^.\n]{0,60}\b(?:update|verify|confirm|click|link)\b/gi,
+          /\b(?:avoid|prevent)\s+(?:account\s+)?(?:suspension|closure|deactivation|restriction|being\s+locked)\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        });
+        return evidence.length ? { weight: 4, evidence: unique(evidence) } : null;
+      }
+    },
+
+    // --- Romance and impersonation ------------------------------------------------
+    {
+      id: 'romance-impersonation',
+      title: 'Looks like a romance scam or someone pretending to be family',
+      why: 'Romance scammers build trust over weeks, often after meeting on a dating app or social media, then invent an emergency: stuck abroad, customs fees, a hospital bill, a frozen account. "Mum, this is my new number" messages pretend to be your child. They ask for money, transfers or gift cards. Never send money to someone you have not met, or to a "new number", without calling the person on the number you already know.',
+      test: function (text) {
+        var evidence = [];
+        var affection = /\b(?:my\s+)?(?:dear(?:est)?|love|lover|darling|sweetheart|honey|babe|baby|my\s+queen|my\s+king|beloved)\b/i;
+        var money = /\b(?:send|transfer|wire|lend|loan|pay|buy|purchase|help\s+me\s+with|need)\b[^.\n]{0,40}\b(?:money|funds?|cash|[$£€₦]\s?\d|\d+\s*(?:dollars|usd|euros|pounds|naira)|gift\s*cards?|bitcoin|btc|usdt|crypto|fee|payment)\b/i;
+        var emergency = /\b(?:stuck|stranded|emergency|hospital|surgery|customs|detained|arrested|accident|medical\s+bills?|frozen\s+account|card\s+(?:was\s+|is\s+)?(?:blocked|declined)|lost\s+my\s+(?:wallet|passport)|flight\s+(?:ticket|home)|travel\s+(?:cost|expenses?)|inheritance|package\s+(?:held|stuck))\b/i;
+
+        var gift = findAll(text, /\bgift\s*cards?\b|\b(?:google\s+play|itunes|apple|amazon|steam|ebay)\s+(?:gift\s+)?cards?\b|\bsteam\s+wallet\s+codes?\b/gi);
+        gift.forEach(function (hit) { evidence.push(shorten(hit.text)); });
+
+        var newNumber = findAll(text, /\b(?:hi|hello|hey)?\s*(?:mum|mom|mummy|mommy|dad|daddy|papa|mama)\b[^.\n]{0,40}\b(?:new\s+(?:number|phone)|lost\s+my\s+phone|broke\s+my\s+phone|this\s+is\s+my\s+new)\b/gi);
+        newNumber.forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        var newNumber2 = findAll(text, /\bthis\s+is\s+my\s+new\s+(?:number|phone)\b/gi);
+        newNumber2.forEach(function (hit) { evidence.push(shorten(hit.text)); });
+
+        var relationship = affection.test(text) || /\b(?:love\s+you|in\s+love|relationship|soulmate|marry|future\s+(?:wife|husband))\b/i.test(text);
+        if (relationship && money.test(text)) {
+          evidence.push(shorten((text.match(money) || [''])[0]));
+          if (emergency.test(text)) evidence.push(shorten((text.match(emergency) || [''])[0]));
+        } else if (emergency.test(text) && money.test(text) && /\b(?:help\s+me|please\s+help|i\s+need\s+(?:you|your\s+help)|stranded|stuck)\b/i.test(text) && /\b(?:send|transfer|wire|lend)\b/i.test(text)) {
+          evidence.push(shorten((text.match(emergency) || [''])[0]), shorten((text.match(money) || [''])[0]));
+        }
+
+        var moveChat = findAll(text, /\b(?:move|switch|continue|talk|chat|message)\b[^.\n]{0,25}\b(?:whatsapp|telegram|signal|hangouts|google\s+chat)\b[^.\n]{0,60}\b(?:private|invest\w*|profit|crypto|trading|platform|love|dear)\b/gi);
+        moveChat.forEach(function (hit) { evidence.push(shorten(hit.text)); });
+
+        evidence = unique(evidence.filter(Boolean));
+        if (!evidence.length) return null;
+        // Gift cards, a "new number" from family, or affection plus money are strong signs on their own.
+        var strong = gift.length || newNumber.length || newNumber2.length || (relationship && money.test(text));
+        return { weight: strong ? 5 : 3, evidence: evidence };
+      }
+    },
+
+    // --- Requests for codes, PINs, passwords or personal details ---------------------
+    {
+      id: 'asks-for-codes',
+      title: 'Asks for a verification code, OTP or PIN',
+      why: 'A one time code (OTP), verification code or PIN lets someone get into your account or approve a payment. Your bank, a delivery company or support will never ask you to read it or send it to them. Anyone who asks is trying to take over your account.',
+      test: function (text) {
+        var patterns = [
+          /\b(?:send|share|reply\s+with|forward|provide|tell|give|enter|confirm|type|read\s+out)\b[^.\n]{0,30}\b(?:otp|one[\s-]?time\s+(?:password|code|pin)|verification\s+code|security\s+code|confirmation\s+code|login\s+code|auth(?:entication)?\s+code|2fa\s+code|\d[\s-]?digit\s+code|code\s+(?:you\s+)?(?:just\s+)?received|sms\s+code|text\s+code)\b/gi,
+          /\b(?:otp|one[\s-]?time\s+(?:password|code|pin)|verification\s+code|security\s+code)\b[^.\n]{0,30}\b(?:to\s+(?:me|us)|so\s+(?:i|we)\s+can|back\s+to\s+(?:me|us))\b/gi,
+          /\b(?:send|share|reply\s+with|provide|tell|give|enter|confirm)\b[^.\n]{0,25}\b(?:your\s+)?(?:card\s+|atm\s+|transaction\s+|account\s+)?pin\b/gi,
+          /\b(?:send|share|reply\s+with|provide|tell|give|confirm)\b[^.\n]{0,25}\b(?:your\s+)?password\b/gi,
+          /\b(?:send|share|reply\s+with|forward|provide|tell|give)\b[^.\n]{0,20}\bthe\s+code\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) {
+            // Skip safety advice such as "never share your OTP" or "do not share the code".
+            var before = text.slice(Math.max(0, hit.index - 40), hit.index).toLowerCase();
+            var isWarning = /(never|don'?t|do not|not|nobody|no one|won'?t|will not)\W+(?:\w+\W+){0,3}$/.test(before) && /^(?:never|don'?t|do not)\b/i.test(hit.text) === false;
+            if (!isWarning) evidence.push(shorten(hit.text));
+          });
+        });
+        return evidence.length ? { weight: 5, evidence: unique(evidence) } : null;
+      }
+    },
+    {
+      id: 'asks-for-personal-details',
+      title: 'Asks for personal, bank or card details',
+      why: 'Details like your BVN, NIN, SSN, ID number, full card number, CVV or bank login can be used to steal your identity or money. A message that asks you to send them, especially with a link, is a warning sign. Use the official app or website instead.',
+      test: function (text) {
+        var patterns = [
+          /\b(?:send|share|reply\s+with|provide|confirm|verify|update|submit|enter|give|tell)\b[^.\n]{0,30}\b(?:bvn|nin|ssn|social\s+security(?:\s+number)?|national\s+(?:id|identification)(?:\s+number)?|id\s+(?:number|card)|passport\s+(?:number|details)|date\s+of\s+birth|mother'?s\s+maiden\s+name)\b/gi,
+          /\b(?:send|share|reply\s+with|provide|confirm|verify|update|submit|enter|give)\b[^.\n]{0,30}\b(?:card\s+(?:details|number|information)|credit\s+card|debit\s+card|cvv|cvc|expiry\s+date|account\s+(?:details|number)|bank\s+(?:details|login)|login\s+(?:details|credentials)|online\s+banking\s+(?:details|login))\b/gi,
+          /\b(?:bvn|nin|kyc)\b[^.\n]{0,30}\b(?:update|verif\w+|link\w*|validat\w+)\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) {
+            var before = text.slice(Math.max(0, hit.index - 40), hit.index).toLowerCase();
+            var isWarning = /(never|don'?t|do not|not|nobody|no one|won'?t|will not)\W+(?:\w+\W+){0,3}$/.test(before);
+            if (!isWarning) evidence.push(shorten(hit.text));
+          });
+        });
+        return evidence.length ? { weight: 5, evidence: unique(evidence) } : null;
+      }
+    },
+
+    // --- Requests for money, gift cards or transfers -----------------------------------
+    {
+      id: 'asks-for-money',
+      title: 'Asks you to send money, a transfer or gift cards',
+      why: 'Unexpected requests to send money, make a transfer, pay a fee or buy gift cards are the goal of most scams. Once sent, the money is very hard to get back. Stop and check with the person through a channel you already trust.',
+      test: function (text) {
+        var patterns = [
+          /\b(?:send|transfer|wire)\s+(?:me\s+|us\s+)?(?:the\s+|some\s+)?(?:money|funds|cash)\b/gi,
+          /\b(?:send|transfer|wire)\s+(?:me\s+|us\s+)?[$£€₦]\s?\d[\d,.]*/gi,
+          /\b(?:send|transfer|wire)\s+(?:me\s+|us\s+)?\d[\d,.]*\s*(?:dollars|usd|euros|pounds|naira|gbp|eur)\b/gi,
+          /\b(?:western\s+union|moneygram|wire\s+transfer|money\s+transfer)\b/gi,
+          /\b(?:buy|purchase|get)\b[^.\n]{0,20}\bgift\s*cards?\b/gi,
+          /\b(?:pay|send)\b[^.\n]{0,20}\b(?:customs|clearance|redelivery|processing|release)\s+(?:fee|fees|charge|duty)\b/gi
+        ];
+        var evidence = [];
+        patterns.forEach(function (pattern) {
+          findAll(text, pattern).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        });
+        return evidence.length ? { weight: 2, evidence: unique(evidence) } : null;
+      }
+    },
+
+    // --- Odd links that try to run code, or hide the real site behind "@" ---------------
+    {
+      id: 'code-or-hidden-links',
+      title: 'Contains a link that runs code or hides where it goes',
+      why: 'A link starting with javascript: or data: is not a normal web page. It can run code or open a fake page hidden inside the link. An "@" in a link makes the browser ignore what comes before it, so "paypal.com@evil.site" really opens evil.site.',
+      test: function (text) {
+        var evidence = [];
+        findAll(text, /\b(?:javascript|vbscript)\s*:[^\s]*/gi).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        findAll(text, /\bdata\s*:\s*(?:text\/html|application)[^\s]*/gi).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        findAll(text, /\bhttps?:\/\/[^\s\/@]+@(?![\s])[^\s\/]+/gi).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        findAll(text, /\bhttps?:\/\/(?:\d{1,3}\.){3}\d{1,3}\b/gi).forEach(function (hit) { evidence.push(shorten(hit.text)); });
+        return evidence.length ? { weight: 5, evidence: unique(evidence) } : null;
+      }
     }
   ];
 
@@ -353,9 +563,9 @@
   }
 
   var ADVICE = {
-    High: 'Treat this as a scam. Do not click anything, do not connect a wallet, and never share a seed phrase or private key. Block and report the sender. If you already acted, move funds to a fresh wallet and revoke approvals right away.',
+    High: 'Treat this as a scam. Do not click anything, do not reply, and never share codes, PINs, passwords, personal details, a seed phrase or a private key. Do not send money or gift cards, and do not connect a wallet. Block and report the sender. If you already acted, contact your bank right away, and for crypto move funds to a fresh wallet and revoke approvals.',
     Medium: 'Be careful. Some patterns here match common scams. Do not click links or run anything. Check by contacting the person or company through an official channel you find yourself.',
-    Low: 'No strong scam patterns were found, but that does not mean the message is safe. This tool only knows the common tricks. Never share your seed phrase, never connect to links from strangers, and verify anything unexpected.'
+    Low: 'No strong scam patterns were found, but that does not mean the message is safe. This tool only knows the common tricks. Never share codes, passwords or your seed phrase, never open links from strangers, and verify anything unexpected through an official channel.'
   };
 
   var NOTE = 'No flags does not mean safe. A new scam script can slip past any checklist. When in doubt, stop and ask someone you trust.';

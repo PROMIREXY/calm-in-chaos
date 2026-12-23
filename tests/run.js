@@ -341,9 +341,12 @@ test('report page uses the same strict Content Security Policy as the homepage',
   assert.match(csp, /connect-src 'none'/);
 });
 
-test('report page loads no scripts and has no forms or input fields', () => {
+test('report page loads no scripts except its structured data, and has no forms or input fields', () => {
   const html = readRoot(REPORT);
-  assert.doesNotMatch(html, /<script\b/i);
+  // Structured data (JSON-LD) is data for search engines, not code that runs.
+  const scripts = html.match(/<script\b[^>]*>/gi) || [];
+  scripts.forEach((tag) => assert.match(tag, /^<script type="application\/ld\+json">$/, tag));
+  assert.doesNotMatch(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, ''), /<script\b/i);
   assert.doesNotMatch(html, /<(form|input|textarea|select|button)\b/i);
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
 });
@@ -894,6 +897,8 @@ test('no shipped file outside the report folder names the platform, except the h
     if (/\.(png|jpe?g|gif|webp|ico|woff2?)$/i.test(rel)) return;
     let text = fs.readFileSync(path.join(root, rel), 'utf8');
     if (rel === 'index.html') allowed.forEach((a) => { text = text.split(a).join(''); });
+    // The sitemap must list the report page at its real address.
+    if (rel === 'sitemap.xml') text = text.split('https://promirexy.github.io/calm-in-chaos/' + 'n' + 'ostr-report/').join('');
     if (rel === 'tests/run.js') {
       // Only the section that checks the report page may name it.
       const from = text.indexOf("console.log('\\n" + 'N' + 'ostr' + " report page');");
@@ -1237,6 +1242,142 @@ test('the new tools and page text never name another platform', () => {
   ['js/linkcheck.js', 'js/scamdm.js'].forEach((f) => {
     assert.doesNotMatch(readRoot(f), new RegExp('n' + 'ostr', 'i'), f);
   });
+});
+
+// ---------------------------------------------------------------------------
+console.log('\nSearch and AI visibility: canonical, structured data, robots, sitemap, 404, FAQ, About');
+// ---------------------------------------------------------------------------
+function jsonLdBlocks(html) {
+  return (html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g) || [])
+    .map((block) => JSON.parse(block.replace(/^<script type="application\/ld\+json">/, '').replace(/<\/script>$/, '')));
+}
+function sectionById(html, id) {
+  const start = html.indexOf('<section id="' + id + '"');
+  assert.ok(start !== -1, 'section #' + id);
+  return html.slice(start, html.indexOf('</section>', start));
+}
+const decodeEntities = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+
+test('homepage has the canonical tag for the main URL, once', () => {
+  const html = readRoot('index.html');
+  const tag = '<link rel="canonical" href="https://promirexy.github.io/calm-in-chaos/">';
+  assert.strictEqual(html.split(tag).length - 1, 1);
+  assert.ok(html.indexOf(tag) < html.indexOf('</head>'));
+});
+test('homepage keeps the strict CSP and the share link', () => {
+  const html = readRoot('index.html');
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/promirexy\.github\.io\/calm-in-chaos\/">/);
+});
+test('homepage structured data is valid JSON-LD with WebApplication and FAQPage', () => {
+  const blocks = jsonLdBlocks(readRoot('index.html'));
+  assert.strictEqual(blocks.length, 1);
+  const graph = blocks[0]['@graph'];
+  assert.strictEqual(blocks[0]['@context'], 'https://schema.org');
+  const app = graph.find((n) => n['@type'] === 'WebApplication');
+  const faq = graph.find((n) => n['@type'] === 'FAQPage');
+  assert.ok(app && faq);
+  assert.strictEqual(app.url, 'https://promirexy.github.io/calm-in-chaos/');
+  assert.strictEqual(app.author.name, '@Promirexy');
+  assert.strictEqual(faq.mainEntity.length, 5);
+});
+test('the FAQ structured data matches the visible FAQ questions and answers exactly', () => {
+  const html = readRoot('index.html');
+  const faq = jsonLdBlocks(html)[0]['@graph'].find((n) => n['@type'] === 'FAQPage');
+  const section = sectionById(html, 'faq');
+  const visible = [...section.matchAll(/<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)].map((m) => [decodeEntities(m[1]), decodeEntities(m[2])]);
+  assert.strictEqual(visible.length, 5);
+  faq.mainEntity.forEach((q, i) => {
+    assert.strictEqual(q.name, visible[i][0]);
+    assert.strictEqual(q.acceptedAnswer.text, visible[i][1]);
+    assert.match(q.name, /\?$/);
+  });
+});
+test('report page structured data is a valid Article with author and dates, and the report content is unchanged', () => {
+  const html = readRoot(REPORT);
+  const blocks = jsonLdBlocks(html);
+  assert.strictEqual(blocks.length, 1);
+  const a = blocks[0];
+  assert.strictEqual(a['@type'], 'Article');
+  assert.ok(a.headline.length > 5);
+  assert.strictEqual(a.author.name, '@Promirexy');
+  assert.strictEqual(a.author.url, 'https://x.com/Promirexy');
+  assert.strictEqual(a.datePublished, '2026-12-16');
+  assert.strictEqual(a.dateModified, '2026-12-16');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.ok(head.includes('application/ld+json'), 'structured data sits in the head');
+});
+test('robots.txt allows all crawlers and points to the sitemap', () => {
+  const txt = readRoot('robots.txt');
+  assert.match(txt, /^User-agent: \*$/m);
+  assert.match(txt, /^Allow: \/$/m);
+  assert.match(txt, /^Sitemap: https:\/\/promirexy\.github\.io\/calm-in-chaos\/sitemap\.xml$/m);
+  assert.doesNotMatch(txt, /^Disallow: \/\s*$/m);
+});
+test('sitemap.xml is well formed and lists both pages with the right dates', () => {
+  const xml = readRoot('sitemap.xml');
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.strictEqual((xml.match(/<urlset[\s>]/g) || []).length, 1);
+  assert.strictEqual((xml.match(/<\/urlset>/g) || []).length, 1);
+  // Every opening tag is closed, and tags are properly nested.
+  const stack = [];
+  for (const m of xml.replace(/<\?xml[^?]*\?>/, '').matchAll(/<(\/)?([A-Za-z][\w:-]*)[^>]*?(\/)?>/g)) {
+    if (m[3]) continue;
+    if (m[1]) assert.strictEqual(stack.pop(), m[2], 'mismatched closing tag ' + m[2]);
+    else stack.push(m[2]);
+  }
+  assert.deepStrictEqual(stack, []);
+  const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>\s*<\/url>/g)].map((m) => [m[1], m[2]]);
+  assert.deepStrictEqual(entries, [
+    ['https://promirexy.github.io/calm-in-chaos/', '2026-12-23'],
+    ['https://promirexy.github.io/calm-in-chaos/' + 'n' + 'ostr-report/', '2026-12-16']
+  ]);
+});
+test('404.html uses the dark theme stylesheet by absolute path, the strict CSP, and links back to the toolkit', () => {
+  const html = readRoot('404.html');
+  assert.match(html, /<link rel="stylesheet" href="\/calm-in-chaos\/css\/style\.css">/);
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /href="https:\/\/promirexy\.github\.io\/calm-in-chaos\/"[^>]*>Back to the toolkit<\/a>/);
+  assert.match(html, /Page not found/);
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.doesNotMatch(html, /\sstyle=/i);
+  assert.doesNotMatch(html, new RegExp('n' + 'ostr', 'i'));
+});
+test('FAQ and About sections sit below the tool panels and outside them, so tabs never hide them', () => {
+  const html = readRoot('index.html');
+  const toolsEnd = html.indexOf('</section>', html.indexOf('<section id="tools"'));
+  assert.ok(html.indexOf('<section id="faq"') > toolsEnd);
+  assert.ok(html.indexOf('<section id="about"') > html.indexOf('<section id="faq"'));
+  assert.ok(html.indexOf('<section id="about"') < html.indexOf('</main>'));
+  assert.doesNotMatch(sectionById(html, 'faq'), /tool-panel/);
+  assert.doesNotMatch(sectionById(html, 'about'), /tool-panel/);
+});
+test('About section credits @Promirexy with X and GitHub links, shows the last updated date and a 3-item changelog', () => {
+  const about = sectionById(readRoot('index.html'), 'about');
+  assert.match(about, /href="https:\/\/x\.com\/Promirexy"/);
+  assert.match(about, /href="https:\/\/github\.com\/PROMIREXY\/calm-in-chaos"/);
+  assert.match(about, /@Promirexy/);
+  assert.match(about, /Last updated: <time datetime="2026-12-23">December 23, 2026<\/time>/);
+  const items = about.match(/<li>/g) || [];
+  assert.strictEqual(items.length, 3);
+  assert.match(about, /December 23, 2026:<\/strong>/);
+  assert.match(about, /December 16, 2026:<\/strong>/);
+  assert.match(about, /December 4, 2026:<\/strong>/);
+});
+test('the new FAQ, About and changelog sections never name another platform', () => {
+  const html = readRoot('index.html');
+  const word = new RegExp('n' + 'ostr', 'i');
+  assert.doesNotMatch(sectionById(html, 'faq'), word);
+  assert.doesNotMatch(sectionById(html, 'about'), word);
+  assert.doesNotMatch(JSON.stringify(jsonLdBlocks(html)), word);
+  assert.doesNotMatch(readRoot('404.html'), word);
+  assert.doesNotMatch(readRoot('robots.txt'), word);
+});
+test('no inline event handlers or innerHTML were added to the homepage', () => {
+  const html = readRoot('index.html');
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+  assert.doesNotMatch(html, /innerHTML/);
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed\n');

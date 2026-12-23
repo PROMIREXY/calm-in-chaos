@@ -1,0 +1,5 @@
+# Calm in chaos toolkit: search engines and AI crawlers are welcome to read every page.
+User-agent: *
+Allow: /
+
+Sitemap: https://promirexy.github.io/calm-in-chaos/sitemap.xml

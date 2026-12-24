@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When one voter unlocks a bridge · Calm in chaos 🧘‍♂️</title>
+  <meta name="description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 2026 TON-TAC bridge exploit. Verified transactions, contract flow, what is proven vs unknown, and bridge safety lessons.">
+  <meta name="theme-color" content="#0e1621">
+  <link rel="canonical" href="https://promirexy.github.io/calm-in-chaos/tac-bridge-report/">
+
+  <meta property="og:title" content="When one voter unlocks a bridge">
+  <meta property="og:description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 2026 TON-TAC bridge exploit. Verified transactions, contract flow, and what is proven vs unknown.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://promirexy.github.io/calm-in-chaos/tac-bridge-report/">
+  <meta property="og:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Promirexy">
+  <meta name="twitter:creator" content="@Promirexy">
+  <meta name="twitter:title" content="When one voter unlocks a bridge">
+  <meta name="twitter:description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 2026 TON-TAC bridge exploit.">
+  <meta name="twitter:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+
+  <!-- Same Content Security Policy as the toolkit: only files from this site, no network requests. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1621'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%235ad1c0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/report.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "When one voter unlocks a bridge",
+  "description": "A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 2026 TON-TAC bridge exploit.",
+  "url": "https://promirexy.github.io/calm-in-chaos/tac-bridge-report/",
+  "mainEntityOfPage": "https://promirexy.github.io/calm-in-chaos/tac-bridge-report/",
+  "image": "https://promirexy.github.io/calm-in-chaos/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "@Promirexy",
+    "url": "https://x.com/Promirexy"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "@Promirexy",
+    "url": "https://x.com/Promirexy"
+  },
+  "datePublished": "2026-12-23",
+  "dateModified": "2026-12-23"
+}
+  </script>
+</head>
+<body class="report-page">
+  <a class="skip-link" href="#summary">Skip to the report</a>
+
+  <header class="site-header report-header">
+    <div class="wrap">
+      <p class="report-back"><a href="../">← Back to the toolkit</a></p>
+      <p class="report-brand">Calm in chaos 🧘‍♂️ · Risk audit</p>
+      <h1>When one voter unlocks a bridge</h1>
+      <p class="report-intro">A primary-source onchain risk audit of the December 2026 TON-TAC bridge exploit, traced directly from the public TAC transactions and verified smart contracts.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <nav class="card report-toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Contents</h2>
+      <ol>
+        <li><a href="#summary">Executive summary</a></li>
+        <li><a href="#identifiers">Verified onchain identifiers</a></li>
+        <li><a href="#mechanism">How the drain worked onchain</a></li>
+        <li><a href="#proven-vs-unknown">Proven mechanism vs unknown root cause</a></li>
+        <li><a href="#timeline">Incident timeline (UTC)</a></li>
+        <li><a href="#bounty-status">December 23 white-hat bounty status</a></li>
+        <li><a href="#comparison">Comparing notes with security firms</a></li>
+        <li><a href="#lessons">Safety lessons for users and teams</a></li>
+        <li><a href="#sources">Primary sources</a></li>
+      </ol>
+    </nav>
+
+    <section class="card" id="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Executive summary</h2>
+      <p>On December 21, 2026 at 00:31:09 UTC, a single cross-chain execution on the TAC network unlocked <strong>4,265,519,077.395 TAC</strong> from the <code>CrossChainLayer</code> bridge contract (<code>0x9fee01e9...49f58d</code>) and sent it directly to <code>0x549B26D0...584A8C</code>.</p>
+      <p>Direct inspection of the verified Solidity contracts and transaction traces shows that this was not a cryptographic Merkle proof bypass. Instead, five seconds earlier (00:31:04 UTC), the sole active voter (<code>0x8f1B53B1...ABff9df</code>) called <code>vote()</code> on the <code>Consensus</code> contract (<code>0xAe635dE6...0A98</code>) and immediately emitted <code>ConsensusReached</code> for Merkle root <code>0x4c986d3b...03bbf4</code>.</p>
+      <p>Because the active consensus set had only one voter, a single vote was enough to approve the root, validate the proof inside <code>receiveMessage</code>, and unlock bridge funds through <code>appLayerContext</code>. What remains unproven onchain is <em>why</em> that sole voter approved the malicious root.</p>
+    </section>
+
+    <section class="card" id="identifiers" aria-labelledby="identifiers-title">
+      <h2 id="identifiers-title">Verified onchain identifiers</h2>
+      <p>Every address, selector, and transaction hash below was verified directly on the public TAC explorer and verified contract source code.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Identifier</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Exploit execution tx</td>
+              <td><a href="https://explorer.tac.build/tx/0x6dda86b2e91295b697ac7beac4dc2e3f00e789c20cbb4bdcdaf7407cb7e3e7c2" target="_blank" rel="noopener noreferrer"><code>0x6dda86b2...e3e7c2</code></a></td>
+              <td>Block 30665337 · 2026-12-21 00:31:09 UTC · calls <code>receiveMessage</code> (<code>0xabe13ef7</code>)</td>
+            </tr>
+            <tr>
+              <td>Root approval tx</td>
+              <td><a href="https://explorer.tac.build/tx/0xeb56cd5ad635db59c8814dc8f20d2e3166bb87bc9e5fbed394db176aa8d1a71d" target="_blank" rel="noopener noreferrer"><code>0xeb56cd5a...1a71d</code></a></td>
+              <td>Block 30665334 · 2026-12-21 00:31:04 UTC · calls <code>vote</code> (<code>0xc6116345</code>)</td>
+            </tr>
+            <tr>
+              <td>Bridge proxy</td>
+              <td><a href="https://explorer.tac.build/address/0x9fee01e948353e0897968a3ea955815aaa49f58d" target="_blank" rel="noopener noreferrer"><code>0x9fee01e9...49f58d</code></a></td>
+              <td><code>ERC1967Proxy</code> → <code>CrossChainLayer</code> (<code>0x01BC6bbf...36026d</code>)</td>
+            </tr>
+            <tr>
+              <td>Consensus proxy</td>
+              <td><a href="https://explorer.tac.build/address/0xAe635dE674cFE4aFD179CDE441aBBE6504A20A98" target="_blank" rel="noopener noreferrer"><code>0xAe635dE6...0A98</code></a></td>
+              <td><code>ERC1967Proxy</code> → <code>Consensus</code> (<code>0xA216fB14...5B41D9</code>)</td>
+            </tr>
+            <tr>
+              <td>Sole active voter</td>
+              <td><a href="https://explorer.tac.build/address/0x8f1b53b1bf9b24baa2054bd2d8c0b7923abff9df" target="_blank" rel="noopener noreferrer"><code>0x8f1B53B1...ABff9df</code></a></td>
+              <td>Single voter approving roots (<code>totalVoters = 1</code>)</td>
+            </tr>
+            <tr>
+              <td>Message executor</td>
+              <td><a href="https://explorer.tac.build/address/0x455d18882b5227f153d2802fe401d6c00aa5a5b8" target="_blank" rel="noopener noreferrer"><code>0x455d1888...5a5B8</code></a></td>
+              <td><code>msg.sender</code> and <code>feeReceiver</code> on <code>receiveMessage</code> (received 0.005 TON fee)</td>
+            </tr>
+            <tr>
+              <td>Unlocked TAC recipient</td>
+              <td><a href="https://explorer.tac.build/address/0x549B26D06079Db077a47a17f32Fb58E85b584A8C" target="_blank" rel="noopener noreferrer"><code>0x549B26D0...584A8C</code></a></td>
+              <td>Received 4,265,519,077.395 TAC; bridged chunks out and still holds ~1.784B TAC</td>
+            </tr>
+            <tr>
+              <td>Approved Merkle root</td>
+              <td><code>0x4c986d3b...03bbf4</code></td>
+              <td>Full root: <code>0x4c986d3b444e3b56953aae14ed5ccd5c6a6d63a31504646af96c8ee16103bbf4</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="mechanism" aria-labelledby="mechanism-title">
+      <h2 id="mechanism-title">How the drain worked onchain</h2>
+      <p>Tracing the verified contract code of <code>Consensus</code> and <code>CrossChainLayer</code> alongside the internal call trace of transaction <code>0x6dda86b2...e3e7c2</code> shows a clean five-step execution path.</p>
+      <ol class="flow">
+        <li class="flow-step">
+          <p class="flow-label">1. Sole voter approves a new Merkle root (00:31:04 UTC)</p>
+          <p class="flow-detail"><code>0x8f1B53B1...ABff9df</code> calls <code>Consensus.vote(1797813049, 0x4c986d3b...03bbf4)</code>. With only one active voter configured, <code>_checkConsensus()</code> passes immediately and emits <code>ConsensusReached</code> in the same block (30665334).</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">2. Executor submits the cross-chain message (00:31:09 UTC)</p>
+          <p class="flow-detail">Five seconds later in block 30665337, <code>0x455d1888...5a5B8</code> calls <code>CrossChainLayer.receiveMessage</code> (selector <code>0xabe13ef7</code>) with <code>messageVersion = 1</code>, the encoded payload, and a 3-hash <code>merkleProof</code>.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">3. Merkle proof passes against the approved root</p>
+          <p class="flow-detail"><code>_checkInMessage()</code> double-hashes the encoded message, verifies it has not been processed, and checks the proof via <code>Consensus.checkMerkleRoot()</code>. Because root <code>0x4c986d3b...03bbf4</code> was just approved, the check succeeds.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">4. Contract self-calls appLayerContext (0x8421adc8)</p>
+          <p class="flow-detail">After minting the 0.005 TON executor fee, <code>receiveMessage</code> invokes <code>address(this).call(appLayerContext)</code>. Inside <code>appLayerContext</code>, <code>_processInMessageTokens(message)</code> computes <code>valueToUnlock</code>.</p>
+        </li>
+        <li class="flow-step flow-end">
+          <p class="flow-label">5. Bridge unlocks 4.2655 billion native TAC</p>
+          <p class="flow-detail"><code>appLayerContext</code> executes <code>address(message.target).call{value: valueToUnlock}("")</code>, transferring <code>4,265,519,077.395194714544475786 TAC</code> from <code>0x9fee01e9...49f58d</code> directly to <code>0x549B26D0...584A8C</code>, then emits <code>InMessageProcessed</code>.</p>
+        </li>
+      </ol>
+      <p>Starting at 01:11:14 UTC, <code>0x549B26D0...584A8C</code> began moving large tranches (200M, 500M, and 1B TAC) out through cross-chain bridge proxy <code>0x3B56716b...452B967</code>, sending outbound messages, and supplying collateral and borrowing against assets on <code>0x918B9F2E...3aD35c</code>.</p>
+    </section>
+
+    <section class="card" id="proven-vs-unknown" aria-labelledby="proven-vs-unknown-title">
+      <h2 id="proven-vs-unknown-title">Proven mechanism vs unknown root cause</h2>
+      <p>Good security analysis separates what the blockchain proves from what offchain systems still hide.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Smart contract verification path</td>
+              <td><strong>Proven onchain</strong></td>
+              <td><code>CrossChainLayer.receiveMessage</code> enforced its Merkle proof check normally. The proof matched root <code>0x4c986d3b...03bbf4</code> stored in <code>Consensus</code>.</td>
+            </tr>
+            <tr>
+              <td>Single-point consensus</td>
+              <td><strong>Proven onchain</strong></td>
+              <td>One <code>vote()</code> transaction from <code>0x8f1B53B1...ABff9df</code> immediately emitted <code>ConsensusReached</code> and made the root valid for message execution.</td>
+            </tr>
+            <tr>
+              <td>Why the sole voter signed the root</td>
+              <td><strong>Unknown</strong></td>
+              <td>Onchain data cannot prove whether the voter key was stolen, an offchain signing service or TON event feed was manipulated, or an operational fault caused the approval.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Incident timeline (UTC)</h2>
+      <ul>
+        <li><strong>Dec 21, 2026 · 00:31:04 UTC</strong> — Sole voter <code>0x8f1B53B1...ABff9df</code> calls <code>Consensus.vote()</code> in block 30665334, immediately approving root <code>0x4c986d3b...03bbf4</code>.</li>
+        <li><strong>Dec 21, 2026 · 00:31:09 UTC</strong> — <code>receiveMessage</code> executes in block 30665337, unlocking <code>4,265,519,077.395 TAC</code> from <code>CrossChainLayer</code> to <code>0x549B26D0...584A8C</code>.</li>
+        <li><strong>Dec 21, 2026 · 01:11–04:12 UTC</strong> — Recipient address bridges out large TAC tranches via <code>0x3B56716b...452B967</code> and interacts with lending protocol <code>0x918B9F2E...3aD35c</code>.</li>
+        <li><strong>Dec 21, 2026 · 05:17 UTC</strong> — Official <code>@TacBuild</code> account confirms a critical security incident affecting the TON-TAC bridge and announces that the bridge and cross-chain routes have been paused.</li>
+        <li><strong>Dec 21, 2026 · 10:13 UTC</strong> — <code>@TacBuild</code> posts a 10% white-hat bounty offer (~69.8 ETH) if at least 628.3 ETH on Ethereum and the remaining TAC on TAC chain are returned to <code>0x592e0D5f...aae7d3b</code> by December 23, 2026 at 12:00 UTC.</li>
+        <li><strong>Dec 23, 2026 · 12:00 UTC</strong> — White-hat bounty deadline expires.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="bounty-status" aria-labelledby="bounty-status-title">
+      <h2 id="bounty-status-title">December 23 white-hat bounty status</h2>
+      <p>Checked live after the December 23, 2026 12:00 UTC deadline:</p>
+      <ul>
+        <li><strong>Official communications:</strong> <code>@TacBuild</code> has not published a new update on X since its December 21, 10:13 UTC bounty offer.</li>
+        <li><strong>Ethereum return address (<code>0x592e0D5f382E83406eADC6532a559A457aae7d3b</code>):</strong> Live Ethereum RPC balance check returns <code>0 ETH</code> (against the requested 628.3 ETH).</li>
+        <li><strong>TAC chain return address:</strong> Live TAC explorer check shows approximately <code>5.00 TAC</code>, while recipient <code>0x549B26D0...584A8C</code> still holds <code>1,784,519,335.82 TAC</code> on TAC chain.</li>
+      </ul>
+      <p>In short, the white-hat deadline passed with no return of the stolen funds to the designated recovery address.</p>
+    </section>
+
+    <section class="card" id="comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">Comparing notes with security firms</h2>
+      <p>Our findings above come directly from the TAC explorer transactions and verified contracts. Comparing notes with public alerts from security firms provides broader multi-asset context outside the single TAC transaction traced here:</p>
+      <ul>
+        <li><strong>Scope of losses:</strong> Public tracking by PeckShield (citing onchain investigator Specter) estimated total cross-asset losses near $4.97M, including TAC, USDT, cbBTC, WETH, and vault tokens, with roughly 698 ETH swapped and bridged to Ethereum — consistent with TAC's own 628.3 ETH / 69.8 ETH bounty math.</li>
+        <li><strong>Consensus and root approvals:</strong> CertiK and GoPlus similarly pointed to the single-voter consensus approving unbacked cross-chain messages across multiple Merkle roots, while also noting that the offchain cause behind the voter's approvals has not been publicly established.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="lessons" aria-labelledby="lessons-title">
+      <h2 id="lessons-title">Safety lessons for users and teams</h2>
+      <h3>For bridge users</h3>
+      <ul>
+        <li><strong>Check active quorum, not marketing claims:</strong> A contract can support multi-group validator consensus in code while still running with one active voter in production.</li>
+        <li><strong>Limit bridge exposure:</strong> Treat cross-chain bridges as high-risk transit rails, not long-term storage.</li>
+        <li><strong>Ignore fake refund links:</strong> As TAC warned, legitimate teams do not DM users or post claim portals during an active bridge pause.</li>
+      </ul>
+      <h3>For protocol and bridge teams</h3>
+      <ul>
+        <li><strong>Enforce a minimum voter floor onchain:</strong> Do not allow <code>_checkConsensus()</code> to pass when active voters drop to 1. Require a hard-coded minimum independent quorum before any root can finalize.</li>
+        <li><strong>Add outflow rate limits and timelocks:</strong> A single message should never be able to unlock billions of native tokens in five seconds without a delay window or circuit breaker.</li>
+        <li><strong>Publish validator liveness and quorum publicly:</strong> Users should be able to verify active signer count and key diversity before bridging funds.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Primary sources</h2>
+      <ol class="source-list">
+        <li><a href="https://explorer.tac.build/tx/0x6dda86b2e91295b697ac7beac4dc2e3f00e789c20cbb4bdcdaf7407cb7e3e7c2" target="_blank" rel="noopener noreferrer">Exploit receiveMessage transaction (0x6dda86b2...e3e7c2)</a><span class="source-site">TAC Explorer</span></li>
+        <li><a href="https://explorer.tac.build/tx/0xeb56cd5ad635db59c8814dc8f20d2e3166bb87bc9e5fbed394db176aa8d1a71d" target="_blank" rel="noopener noreferrer">Sole-voter Consensus.vote transaction (0xeb56cd5a...1a71d)</a><span class="source-site">TAC Explorer</span></li>
+        <li><a href="https://explorer.tac.build/address/0x9fee01e948353e0897968a3ea955815aaa49f58d" target="_blank" rel="noopener noreferrer">CrossChainLayer proxy (0x9fee01e9...49f58d) and verified implementation</a><span class="source-site">TAC Explorer</span></li>
+        <li><a href="https://explorer.tac.build/address/0xAe635dE674cFE4aFD179CDE441aBBE6504A20A98" target="_blank" rel="noopener noreferrer">Consensus proxy (0xAe635dE6...0A98) and verified implementation</a><span class="source-site">TAC Explorer</span></li>
+        <li><a href="https://x.com/TacBuild/status/2134880986945208354" target="_blank" rel="noopener noreferrer">Official TAC bridge pause notice (Dec 21, 2026 · 05:17 UTC)</a><span class="source-site">X, @TacBuild</span></li>
+        <li><a href="https://x.com/TacBuild/status/2134955379721404736" target="_blank" rel="noopener noreferrer">Official TAC white-hat bounty offer (Dec 21, 2026 · 10:13 UTC)</a><span class="source-site">X, @TacBuild</span></li>
+      </ol>
+      <p class="small">Prepared December 23, 2026 (UTC). This report is for security education and primary-source verification. It does not contain exploit tooling.</p>
+    </section>
+
+    <p class="report-back-bottom"><a href="../">← Back to the toolkit</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://x.com/Promirexy" target="_blank" rel="noopener noreferrer">@Promirexy</a></p>
+      <p class="small">Calm in chaos 🧘‍♂️ Free to use and open to read. Check twice, send once.</p>
+    </div>
+  </footer>
+</body>
+</html>

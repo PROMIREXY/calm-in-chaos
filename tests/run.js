@@ -1314,7 +1314,7 @@ test('robots.txt allows all crawlers and points to the sitemap', () => {
   assert.match(txt, /^Sitemap: https:\/\/promirexy\.github\.io\/calm-in-chaos\/sitemap\.xml$/m);
   assert.doesNotMatch(txt, /^Disallow: \/\s*$/m);
 });
-test('sitemap.xml is well formed and lists both pages with the right dates', () => {
+test('sitemap.xml is well formed and lists all four pages with the right dates', () => {
   const xml = readRoot('sitemap.xml');
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
@@ -1330,8 +1330,10 @@ test('sitemap.xml is well formed and lists both pages with the right dates', () 
   assert.deepStrictEqual(stack, []);
   const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>\s*<\/url>/g)].map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(entries, [
-    ['https://promirexy.github.io/calm-in-chaos/', '2026-12-23'],
-    ['https://promirexy.github.io/calm-in-chaos/' + 'n' + 'ostr-report/', '2026-12-16']
+    ['https://promirexy.github.io/calm-in-chaos/', '2026-12-24'],
+    ['https://promirexy.github.io/calm-in-chaos/' + 'n' + 'ostr-report/', '2026-12-16'],
+    ['https://promirexy.github.io/calm-in-chaos/tac-bridge-report/', '2026-12-23'],
+    ['https://promirexy.github.io/calm-in-chaos/butter-network-report/', '2026-12-24']
   ]);
 });
 test('404.html uses the dark theme stylesheet by absolute path, the strict CSP, and links back to the toolkit', () => {

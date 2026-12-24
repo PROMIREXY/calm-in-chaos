@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When a memory pointer rewrites a security check · Calm in chaos 🧘‍♂️</title>
+  <meta name="description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 24, 2026 Butter Network Router V3 exploit. Verified contract code, Ethereum transaction trace, owner mitigation, and why approvals still need revoking.">
+  <meta name="theme-color" content="#0e1621">
+  <link rel="canonical" href="https://promirexy.github.io/calm-in-chaos/butter-network-report/">
+
+  <meta property="og:title" content="When a memory pointer rewrites a security check">
+  <meta property="og:description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 24, 2026 Butter Network Router V3 exploit. Verified contract code, Ethereum transaction trace, and why approvals still need revoking.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://promirexy.github.io/calm-in-chaos/butter-network-report/">
+  <meta property="og:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Promirexy">
+  <meta name="twitter:creator" content="@Promirexy">
+  <meta name="twitter:title" content="When a memory pointer rewrites a security check">
+  <meta name="twitter:description" content="A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 24, 2026 Butter Network Router V3 exploit.">
+  <meta name="twitter:image" content="https://promirexy.github.io/calm-in-chaos/img/og.png">
+
+  <!-- Same Content Security Policy as the toolkit: only files from this site, no network requests. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1621'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%235ad1c0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/report.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "When a memory pointer rewrites a security check",
+  "description": "A Calm in chaos 🧘‍♂️ primary-source onchain risk audit of the December 24, 2026 Butter Network Router V3 exploit.",
+  "url": "https://promirexy.github.io/calm-in-chaos/butter-network-report/",
+  "mainEntityOfPage": "https://promirexy.github.io/calm-in-chaos/butter-network-report/",
+  "image": "https://promirexy.github.io/calm-in-chaos/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "@Promirexy",
+    "url": "https://x.com/Promirexy"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "@Promirexy",
+    "url": "https://x.com/Promirexy"
+  },
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24"
+}
+  </script>
+</head>
+<body class="report-page">
+  <a class="skip-link" href="#summary">Skip to the report</a>
+
+  <header class="site-header report-header">
+    <div class="wrap">
+      <p class="report-back"><a href="../">← Back to the toolkit</a></p>
+      <p class="report-brand">Calm in chaos 🧘‍♂️ · Risk audit</p>
+      <h1>When a memory pointer rewrites a security check</h1>
+      <p class="report-intro">A primary-source onchain risk audit of the December 24, 2026 Butter Network Router V3 exploit, traced directly from the verified <code>ButterRouterV3</code> contract and the public Ethereum transaction trace.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <nav class="card report-toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Contents</h2>
+      <ol>
+        <li><a href="#summary">Executive summary</a></li>
+        <li><a href="#identifiers">Verified onchain identifiers</a></li>
+        <li><a href="#checks">The two checks the router relied on</a></li>
+        <li><a href="#bug">The bug in SwapCall.sol</a></li>
+        <li><a href="#trace">How the Ethereum trace unfolded</a></li>
+        <li><a href="#mitigation">Owner mitigation and why revoking still matters</a></li>
+        <li><a href="#timeline">Incident timeline (UTC)</a></li>
+        <li><a href="#context">Wider loss figures</a></li>
+        <li><a href="#lessons">Safety lessons for users and teams</a></li>
+        <li><a href="#sources">Primary sources</a></li>
+      </ol>
+    </nav>
+
+    <section class="card" id="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Executive summary</h2>
+      <p>On December 24, 2026 at 10:26:35 UTC, an attacker used the Butter Network router <code>ButterRouterV3</code> (<code>0xEE030ec6...55B86</code>) on Ethereum to pull tokens out of wallets that had approved the router. The same router address is deployed with identical bytecode on Ethereum, BNB Chain, Base, Arbitrum, Polygon and Optimism.</p>
+      <p>This was not a missing access check. The verified <code>SwapCall.sol</code> code shows the router had both a whitelist of allowed call targets and a blacklist of token-moving function selectors such as <code>transferFrom</code>. The attacker got past both by corrupting Solidity's Free Memory Pointer at memory address <code>0x40</code>.</p>
+      <p>Inside <code>_callBack</code>, a user-supplied <code>offset</code> is checked only against a lower bound. The attacker supplied <code>0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff5fc</code>, which wraps around in 256-bit arithmetic and writes the callback amount straight into <code>0x40</code>. When the router then called <code>approve()</code> on a fake token created by the attacker, the fake token's return data was copied over the callback parameters in memory. The checked call to a whitelisted 1inch router became <code>USDC.transferFrom</code> from approved wallets to the attacker.</p>
+      <p>From 11:17:59 UTC, the router owner began removing DEX routers from the whitelist on each chain. Later transactions on Ethereum show the same pattern continuing with <code>wToken</code> (WETH) as the callback target, because <code>_checkApprove</code> always allows <code>wToken</code>. Wallets that approved the router therefore still need to revoke that approval.</p>
+    </section>
+
+    <section class="card" id="identifiers" aria-labelledby="identifiers-title">
+      <h2 id="identifiers-title">Verified onchain identifiers</h2>
+      <p>Every address, selector, and transaction hash below was checked directly against the verified <code>ButterRouterV3</code> source code, the Ethereum transaction and its receipt, and the internal call trace.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Verified onchain identifiers">
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Identifier</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Victim contract</td>
+              <td><a href="https://etherscan.io/address/0xEE030ec6F4307411607E55aCD08e628Ae6655B86#code" target="_blank" rel="noopener noreferrer"><code>0xEE030ec6...55B86</code></a></td>
+              <td><code>ButterRouterV3</code>. Same address and identical bytecode (20,281 bytes) on Ethereum, BNB Chain, Base, Arbitrum, Polygon and Optimism</td>
+            </tr>
+            <tr>
+              <td>Ethereum exploit tx</td>
+              <td><a href="https://etherscan.io/tx/0xd5789097c579ffde5f2140068b0fe7da0529a8d26b03d0a2e9dafa317a71ab06" target="_blank" rel="noopener noreferrer"><code>0xd5789097...71ab06</code></a></td>
+              <td>Block 26699632 · 2026-12-24 10:26:35 UTC · contract creation · status success · 182 router callback rounds</td>
+            </tr>
+            <tr>
+              <td>Attacker EOA</td>
+              <td><a href="https://etherscan.io/address/0x7302D08EfB89d60815B4016EB0390AC90D011E0f" target="_blank" rel="noopener noreferrer"><code>0x7302D08E...011E0f</code></a></td>
+              <td>Sent the exploit transaction and received the pulled tokens</td>
+            </tr>
+            <tr>
+              <td>Attacker contract</td>
+              <td><a href="https://etherscan.io/address/0x2b6a19d435893a8d9fc049fa466f7d32ad697286" target="_blank" rel="noopener noreferrer"><code>0x2b6a19d4...729286</code></a></td>
+              <td>Deployed by the exploit transaction; called <code>swapAndCall</code> (<code>0x119b8248</code>) on the router 182 times</td>
+            </tr>
+            <tr>
+              <td>Fake ERC-20</td>
+              <td><a href="https://etherscan.io/address/0xa775cfdb11dfa6aa53bf0aa639ad08bed095c4dc" target="_blank" rel="noopener noreferrer"><code>0xa775cfdb...95c4dc</code></a></td>
+              <td>Deployed inside the exploit transaction; used as the input token and returned crafted data from <code>approve()</code></td>
+            </tr>
+            <tr>
+              <td>Decoy callback target</td>
+              <td><a href="https://etherscan.io/address/0x1111111254eeb25477b68fb85ed929f73a960582" target="_blank" rel="noopener noreferrer"><code>0x11111112...a960582</code></a></td>
+              <td>1inch Aggregation Router V5, whitelisted at the time; decoy payload began with <code>0xdeadbeef</code></td>
+            </tr>
+            <tr>
+              <td>Token pulled</td>
+              <td><a href="https://etherscan.io/address/0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" target="_blank" rel="noopener noreferrer"><code>0xA0b86991...06eb48</code></a></td>
+              <td>Real USDC, moved with <code>transferFrom</code> (<code>0x23b872dd</code>) from approved wallets; other tokens were pulled the same way</td>
+            </tr>
+            <tr>
+              <td>Router owner</td>
+              <td><a href="https://etherscan.io/address/0xdf3f1ee5baf55055980887aad79f6fe6e3302d93" target="_blank" rel="noopener noreferrer"><code>0xdf3f1Ee5...02D93</code></a></td>
+              <td>Deployer and current <code>owner()</code> on all six chains; sent the <code>setAuthorization(..., false)</code> transactions</td>
+            </tr>
+            <tr>
+              <td>wToken (Ethereum)</td>
+              <td><a href="https://etherscan.io/address/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2" target="_blank" rel="noopener noreferrer"><code>0xC02aaA39...756Cc2</code></a></td>
+              <td>WETH, read from <code>wToken()</code>; always allowed as a callback target by <code>_checkApprove</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="checks" aria-labelledby="checks-title">
+      <h2 id="checks-title">The two checks the router relied on</h2>
+      <p>Before the router makes a callback, <code>_checkApprove</code> inspects the target and the first four bytes of the payload.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="SwapCall.sol _checkApprove, lines 168 to 178">
+        <table>
+          <thead>
+            <tr><th>Line</th><th><code>SwapCall.sol</code> · <code>_checkApprove</code></th></tr>
+          </thead>
+          <tbody>
+            <tr><td>168</td><td><code>function _checkApprove(address _callTo, bytes memory _calldata) private view {</code></td></tr>
+            <tr><td>170</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;if (_callTo != wTokenAddr &amp;&amp; (!approved[_callTo])) revert Errors.NO_APPROVE();</code></td></tr>
+            <tr><td>172</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;bytes4 sig = _getFirst4Bytes(_calldata);</code></td></tr>
+            <tr><td>173</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;if (funcBlackList[sig]) revert Errors.CALL_FUNC_BLACK_LIST();</code></td></tr>
+            <tr><td>175</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;if (_callTo == wTokenAddr) {</code></td></tr>
+            <tr><td>176</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if (sig != bytes4(0x2e1a7d4d) &amp;&amp; sig != bytes4(0xd0e30db0)) revert Errors.CALL_FUNC_BLACK_LIST();</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Target whitelist:</strong> the target must be in the <code>approved</code> mapping, unless it is <code>wToken</code>.</li>
+        <li><strong>Selector blacklist:</strong> the payload must not start with a token-moving selector. The constructor blacklists <code>transferFrom</code> (<code>0x23b872dd</code>), <code>transfer</code>, <code>approve</code> and similar functions.</li>
+        <li><strong>wToken exception:</strong> <code>wToken</code> is always accepted as a target, but only for <code>withdraw</code> (<code>0x2e1a7d4d</code>) or <code>deposit</code> (<code>0xd0e30db0</code>).</li>
+      </ul>
+      <p>Both checks run on the callback parameters as they are in memory at that moment. They only protect users if those parameters stay the same until the low-level call is executed.</p>
+    </section>
+
+    <section class="card" id="bug" aria-labelledby="bug-title">
+      <h2 id="bug-title">The bug in SwapCall.sol</h2>
+      <p>The callback can ask the router to write the swap amount into the payload at a chosen <code>offset</code>. This is how routers fill in an amount that is only known at execution time.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="SwapCall.sol _callBack, lines 140 to 163">
+        <table>
+          <thead>
+            <tr><th>Line</th><th><code>SwapCall.sol</code> · <code>_callBack</code></th></tr>
+          </thead>
+          <tbody>
+            <tr><td>146</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;uint256 offset = callParam.offset;</code></td></tr>
+            <tr><td>147</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;bytes memory callPayload = callParam.data;</code></td></tr>
+            <tr><td>148</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;if (offset &gt; 35) {</code></td></tr>
+            <tr><td>149</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//32 length + 4 funcSig</code></td></tr>
+            <tr><td>150</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;assembly {</code></td></tr>
+            <tr><td>151</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mstore(add(callPayload, offset), _amount)</code></td></tr>
+            <tr><td>152</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
+            <tr><td>153</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
+            <tr><td>154</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;_checkApprove(callParam.target, callPayload);</code></td></tr>
+            <tr><td>159</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if (_amount != 0) IERC20(_token).safeIncreaseAllowance(callParam.approveTo, _amount);</code></td></tr>
+            <tr><td>161</td><td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(_result, ) = callParam.target.call{value: callParam.extraNativeAmount}(callPayload);</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Lower bound only:</strong> line 148 requires <code>offset &gt; 35</code> so the write skips the payload length word and the function selector. There is no upper bound tying <code>offset</code> to the payload length.</li>
+        <li><strong>Unchecked assembly:</strong> line 151 writes 32 bytes at <code>callPayload + offset</code> without checking where that lands.</li>
+        <li><strong>Wraparound:</strong> <code>add</code> in assembly wraps around at 2<sup>256</sup>. With <code>callPayload</code> located at <code>0xa44</code> in memory and <code>offset = 0xff...f5fc</code>, the write address becomes <code>0xa44 + 0xff...f5fc = 0x40</code>.</li>
+        <li><strong>What 0x40 holds:</strong> Solidity stores the Free Memory Pointer at <code>0x40</code>. It tells the contract where the next free memory begins, and external call return data is copied to that position.</li>
+      </ul>
+      <p>The same lower-bound-only pattern appears in <code>_makeMixSwap</code> (line 265) and <code>_makeAggFill</code> (line 301). The line numbers above are from the verified Ethereum source; the BNB Chain, Base and Arbitrum copies differ only in formatting, with <code>_callBack</code> starting four lines earlier.</p>
+    </section>
+
+    <section class="card" id="trace" aria-labelledby="trace-title">
+      <h2 id="trace-title">How the Ethereum trace unfolded</h2>
+      <p>The internal call trace and opcode trace of transaction <code>0xd5789097...71ab06</code> show the same sequence repeated 182 times inside one transaction.</p>
+      <ol class="flow">
+        <li class="flow-step">
+          <p class="flow-label">1. Attacker deploys a helper contract and a fake token</p>
+          <p class="flow-detail"><code>0x7302D08E...011E0f</code> deploys <code>0x2b6a19d4...729286</code>, which deploys the fake ERC-20 <code>0xa775cfdb...95c4dc</code>.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">2. Helper calls swapAndCall with a crafted callback</p>
+          <p class="flow-detail">The router pulls <code>0x880</code> (2,176) units of the fake token from the helper. The callback names target <code>0x11111112...a960582</code> (1inch V5), <code>approveTo = 0x...beef</code>, <code>offset = 0xff...f5fc</code>, and a 100-byte payload starting with <code>0xdeadbeef</code>.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">3. The offset write lands on the Free Memory Pointer</p>
+          <p class="flow-detail">At program counter 9626, the router executes <code>MSTORE</code> to <code>0x40</code> and changes the Free Memory Pointer from <code>0xb04</code> to <code>0x880</code>, the callback amount. The pointer has been moved backwards.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">4. _checkApprove passes on the decoy</p>
+          <p class="flow-detail">The target is still the whitelisted 1inch V5 router and the payload still starts with <code>0xdeadbeef</code>, which is not blacklisted, so both checks pass.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">5. safeIncreaseAllowance calls the fake token</p>
+          <p class="flow-detail">On the next line, the router calls <code>approve(0x...beef, 0x880)</code> on the fake token. The fake token returns 384 bytes of crafted data instead of a simple <code>true</code>.</p>
+        </li>
+        <li class="flow-step">
+          <p class="flow-label">6. Return data is copied over the callback parameters</p>
+          <p class="flow-detail">Because the Free Memory Pointer was rewound, <code>RETURNDATACOPY</code> writes those 384 bytes to <code>0x964</code>, covering the memory that holds <code>callParam.target</code> and <code>callPayload</code>. Afterwards, the payload in memory is <code>USDC.transferFrom(victim, attacker, amount)</code>.</p>
+        </li>
+        <li class="flow-step flow-end flow-harm">
+          <p class="flow-label">7. The router executes the rewritten call</p>
+          <p class="flow-detail">Line 161 calls <code>callParam.target</code> with <code>callPayload</code>, now pointing at USDC. The router sends <code>transferFrom</code> to USDC and moves the victim's approved USDC to <code>0x7302D08E...011E0f</code>. The router then resets the fake token allowance and sends the fake tokens back out.</p>
+        </li>
+      </ol>
+      <p>The receipt records 182 <code>SwapAndCall</code> events from the router in this single transaction, along with token transfers from many approved wallets across USDC, USDT, DAI, LINK, WBTC and other tokens.</p>
+    </section>
+
+    <section class="card" id="mitigation" aria-labelledby="mitigation-title">
+      <h2 id="mitigation-title">Owner mitigation and why revoking still matters</h2>
+      <p>Starting at 11:17:59 UTC, the owner <code>0xdf3f1Ee5...02D93</code> called <code>setAuthorization(..., false)</code> on <code>ButterRouterV3</code> to remove DEX routers from the whitelist, beginning on Ethereum and then on the other chains.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Owner setAuthorization transactions">
+        <table>
+          <thead>
+            <tr><th>Chain</th><th>Time (UTC)</th><th>Transaction</th><th>Targets removed</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Ethereum</td><td>11:17:59</td><td><a href="https://etherscan.io/tx/0x9e6000e5141a1ae21e097b414a69568b0d6a40ad490091613f020df44eb6cd8e" target="_blank" rel="noopener noreferrer"><code>0x9e6000e5...cd8e</code></a></td><td>7, including 1inch V5 <code>0x11111112...a960582</code></td></tr>
+            <tr><td>BNB Chain</td><td>11:18:32</td><td><a href="https://bscscan.com/tx/0x6e694d44ed0cb557e53dedd5f757818481a34fb5db1e147336cae392b164ef1e" target="_blank" rel="noopener noreferrer"><code>0x6e694d44...ef1e</code></a></td><td>8 DEX routers, including 1inch V5</td></tr>
+            <tr><td>BNB Chain</td><td>11:19:23</td><td><a href="https://bscscan.com/tx/0xe49ad825d6b0f20c3302995b8a933422ea8d911fb7a355e0091b45ca1804689e" target="_blank" rel="noopener noreferrer"><code>0xe49ad825...689e</code></a></td><td>Same 8 targets again</td></tr>
+            <tr><td>Base</td><td>11:19:54</td><td><a href="https://basescan.org/tx/0xc5939087e936c31d8fcf766b527299b815833f1e2f0d2d96673dd3f3454d88dc" target="_blank" rel="noopener noreferrer"><code>0xc5939087...88dc</code></a></td><td>DEX routers, including 1inch V5</td></tr>
+            <tr><td>Arbitrum</td><td>11:21:53</td><td><a href="https://arbiscan.io/tx/0x8bf056479a11516acd4d29059b60925592e79edf77a50c91e02791fc70b57d74" target="_blank" rel="noopener noreferrer"><code>0x8bf05647...7d74</code></a></td><td>DEX routers, including 1inch V5</td></tr>
+            <tr><td>Polygon</td><td>11:22:04</td><td><a href="https://polygonscan.com/tx/0x73e300f60fd7ad68f2965e7ac6568a7be51116c5b9601e3c49e5d290cc09f55e" target="_blank" rel="noopener noreferrer"><code>0x73e300f6...f55e</code></a></td><td>DEX routers, including 1inch V5</td></tr>
+            <tr><td>Optimism</td><td>11:22:45</td><td><a href="https://optimistic.etherscan.io/tx/0xb8ff481665c3be3ea20cfe1a00a686ce4b861f559fc5a29cffff708bd8fc6b1e" target="_blank" rel="noopener noreferrer"><code>0xb8ff4816...6b1e</code></a></td><td>3 DEX routers, including 1inch V5</td></tr>
+            <tr><td>Ethereum</td><td>11:54:23</td><td><a href="https://etherscan.io/tx/0x44c96a2b1567181152ac001adb3030d92cc1aa227e494fd4114a99ee1217436c" target="_blank" rel="noopener noreferrer"><code>0x44c96a2b...436c</code></a></td><td>1 target, <code>0xaa301070...4a8f</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>At the time of checking, <code>approved(1inch V5)</code> returns <code>false</code> on all six chains. That closes the decoy used in the first Ethereum transaction, but it does not close the bug.</p>
+      <h3>Why wToken keeps the path open</h3>
+      <p>Line 170 of <code>_checkApprove</code> accepts <code>wToken</code> as a target even when it is not in the <code>approved</code> mapping. Removing whitelist entries cannot remove this exception.</p>
+      <p>Ethereum transactions after the 11:17:59 UTC owner action show the same memory-pointer pattern with <code>wToken</code> (WETH, <code>0xC02aaA39...756Cc2</code>) as the callback target:</p>
+      <ul>
+        <li><strong>11:23:47 UTC</strong> — <a href="https://etherscan.io/tx/0xc87ec97c2df84874c28cbfa98b13628a2c25598e66bf68b23acf678d4c1f3c10" target="_blank" rel="noopener noreferrer"><code>0xc87ec97c...3c10</code></a>: 10 callbacks with target WETH and payload starting with <code>deposit</code> (<code>0xd0e30db0</code>), followed by <code>transferFrom</code> calls from the router.</li>
+        <li><strong>11:27:11 UTC</strong> — <a href="https://etherscan.io/tx/0x6dfe163efc4b41d78f451c9ce14b453223b4e12eafc06aa72625d5955ab0be21" target="_blank" rel="noopener noreferrer"><code>0x6dfe163e...be21</code></a>: 13 callbacks with target WETH and payload starting with <code>withdraw</code> (<code>0x2e1a7d4d</code>).</li>
+        <li><strong>11:27:35 UTC</strong> — <a href="https://etherscan.io/tx/0xb32df18adfb2048eed82d92b19061c5507b6ea507547c00c6e5e9a9694cc47bd" target="_blank" rel="noopener noreferrer"><code>0xb32df18a...47bd</code></a>: 200 callbacks with target WETH and payload starting with <code>deposit</code>.</li>
+        <li><strong>11:57:35 UTC</strong> — <a href="https://etherscan.io/tx/0xfdf06ca0cfc90e0ef555bb75434975d746d4a2e996a2bb18568358189674317b" target="_blank" rel="noopener noreferrer"><code>0xfdf06ca0...317b</code></a>: 97 callbacks with target WETH and payload starting with <code>deposit</code>.</li>
+      </ul>
+      <div class="report-callout">
+        <p class="callout-lead">If you ever approved 0xEE030ec6F4307411607E55aCD08e628Ae6655B86, revoke it</p>
+        <p>Revoke the approval on every chain where you used the router: Ethereum, BNB Chain, Base, Arbitrum, Polygon and Optimism. Removing DEX routers from the whitelist does not remove the <code>wToken</code> exception, so an approval left in place can still be exposed.</p>
+      </div>
+    </section>
+
+    <section class="card" id="timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Incident timeline (UTC)</h2>
+      <ul>
+        <li><strong>Dec 24, 2026 · 10:26:35 UTC</strong> — Ethereum exploit transaction <code>0xd5789097...71ab06</code> executes in block 26699632, pulling approved tokens through <code>ButterRouterV3</code>.</li>
+        <li><strong>Dec 24, 2026 · 11:17:59 UTC</strong> — Owner <code>0xdf3f1Ee5...02D93</code> removes 7 DEX routers from the Ethereum whitelist.</li>
+        <li><strong>Dec 24, 2026 · 11:18:32–11:22:45 UTC</strong> — Owner sends matching <code>setAuthorization(..., false)</code> transactions on BNB Chain, Base, Arbitrum, Polygon and Optimism.</li>
+        <li><strong>Dec 24, 2026 · 11:23:47–11:57:35 UTC</strong> — Ethereum transactions continue the same pattern with WETH (<code>wToken</code>) as the callback target.</li>
+        <li><strong>Dec 24, 2026 · 11:35:06 UTC</strong> — Butter Network's official X account, <a href="https://x.com/ButterNetworkio/status/2136063113070047456" target="_blank" rel="noopener noreferrer">@ButterNetworkio</a>, tells users who approved <code>0xEE030ec6...55B86</code> to revoke it on every chain.</li>
+        <li><strong>Dec 24, 2026 · 11:54:23 UTC</strong> — Owner removes one more Ethereum target, <code>0xaa301070...4a8f</code>, which had been used as a callback target at 11:46:11 UTC.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="context" aria-labelledby="context-title">
+      <h2 id="context-title">Wider loss figures</h2>
+      <p>The findings above come directly from the verified contract and the Ethereum transactions and traces. For the wider cross-chain picture, Blockaid reported about $2.8M taken from around 179 wallets across Ethereum, BNB Chain, Arbitrum and Base. That aggregate figure is secondary context and was not recalculated for this report.</p>
+    </section>
+
+    <section class="card" id="lessons" aria-labelledby="lessons-title">
+      <h2 id="lessons-title">Safety lessons for users and teams</h2>
+      <h3>For users</h3>
+      <ul>
+        <li><strong>Revoke approvals you no longer need:</strong> an approval given to a router stays active until you revoke it, even if you stopped using the protocol long ago.</li>
+        <li><strong>Check every chain:</strong> the same router address exists on several chains, so revoking on one chain does not protect the others.</li>
+        <li><strong>Follow official revoke notices:</strong> use the address published by the project's official account, and ignore revoke links sent by strangers or replies.</li>
+      </ul>
+      <h3>For protocol and router teams</h3>
+      <ul>
+        <li><strong>Bound every assembly write:</strong> check that a user-supplied offset falls inside the payload, both below and above, before writing to memory.</li>
+        <li><strong>Do not call untrusted tokens between a check and execution:</strong> any external call to an attacker-controlled token can return data that lands on values the check already approved.</li>
+        <li><strong>Re-check after external calls, or avoid shared memory assumptions:</strong> security checks only protect what stays unchanged until execution.</li>
+        <li><strong>Review hardcoded exceptions:</strong> a target that is always allowed, such as <code>wToken</code>, cannot be switched off by whitelist changes.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Primary sources</h2>
+      <ol class="source-list">
+        <li><a href="https://etherscan.io/tx/0xd5789097c579ffde5f2140068b0fe7da0529a8d26b03d0a2e9dafa317a71ab06" target="_blank" rel="noopener noreferrer">Ethereum exploit transaction (0xd5789097...71ab06), block 26699632, 10:26:35 UTC</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://etherscan.io/address/0xEE030ec6F4307411607E55aCD08e628Ae6655B86#code" target="_blank" rel="noopener noreferrer">Verified ButterRouterV3 contract (0xEE030ec6...55B86), including SwapCall.sol</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://etherscan.io/address/0x7302D08EfB89d60815B4016EB0390AC90D011E0f" target="_blank" rel="noopener noreferrer">Attacker EOA (0x7302D08E...011E0f)</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://etherscan.io/address/0xa775cfdb11dfa6aa53bf0aa639ad08bed095c4dc" target="_blank" rel="noopener noreferrer">Fake ERC-20 deployed in the exploit transaction (0xa775cfdb...95c4dc)</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://etherscan.io/tx/0x9e6000e5141a1ae21e097b414a69568b0d6a40ad490091613f020df44eb6cd8e" target="_blank" rel="noopener noreferrer">Owner whitelist removal on Ethereum (0x9e6000e5...cd8e), 11:17:59 UTC</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://etherscan.io/tx/0xb32df18adfb2048eed82d92b19061c5507b6ea507547c00c6e5e9a9694cc47bd" target="_blank" rel="noopener noreferrer">Post-mitigation Ethereum transaction using wToken as callback target (0xb32df18a...47bd), 11:27:35 UTC</a><span class="source-site">Etherscan</span></li>
+        <li><a href="https://x.com/ButterNetworkio/status/2136063113070047456" target="_blank" rel="noopener noreferrer">Butter Network revoke notice (Dec 24, 2026 · 11:35 UTC)</a><span class="source-site">X, @ButterNetworkio</span></li>
+      </ol>
+      <p class="small">Prepared December 24, 2026 (UTC). This report is for security education and primary-source verification. It does not contain exploit tooling.</p>
+    </section>
+
+    <p class="report-back-bottom"><a href="../">← Back to the toolkit</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://x.com/Promirexy" target="_blank" rel="noopener noreferrer">@Promirexy</a></p>
+      <p class="small">Calm in chaos 🧘‍♂️ Free to use and open to read. Check twice, send once.</p>
+    </div>
+  </footer>
+</body>
+</html>

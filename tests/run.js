@@ -899,6 +899,11 @@ test('no shipped file outside the report folder names the platform, except the h
     if (rel === 'index.html') allowed.forEach((a) => { text = text.split(a).join(''); });
     // The sitemap must list the report page at its real address.
     if (rel === 'sitemap.xml') text = text.split('https://promirexy.github.io/calm-in-chaos/' + 'n' + 'ostr-report/').join('');
+    // The offline app must save the report page at its real address.
+    if (rel === 'sw.js') {
+      const cachedReport = "'/calm-in-chaos/" + 'n' + "ostr-report/'";
+      text = text.replace(cachedReport, '');
+    }
     if (rel === 'tests/run.js') {
       // Only the section that checks the report page may name it.
       const from = text.indexOf("console.log('\\n" + 'N' + 'ostr' + " report page');");
@@ -1380,6 +1385,94 @@ test('no inline event handlers or innerHTML were added to the homepage', () => {
   const html = readRoot('index.html');
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
   assert.doesNotMatch(html, /innerHTML/);
+});
+
+// ---------------------------------------------------------------------------
+console.log('\nInstallable offline app');
+// ---------------------------------------------------------------------------
+test('web app manifest describes the standalone toolkit under its own path', () => {
+  const manifest = JSON.parse(readRoot('manifest.webmanifest'));
+  assert.strictEqual(manifest.name, 'Calm in chaos 🧘‍♂️');
+  assert.strictEqual(manifest.short_name, 'Calm in chaos');
+  assert.strictEqual(manifest.start_url, '/calm-in-chaos/');
+  assert.strictEqual(manifest.scope, '/calm-in-chaos/');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.strictEqual(manifest.theme_color, '#0e1621');
+  assert.strictEqual(manifest.background_color, '#0e1621');
+  assert.deepStrictEqual(manifest.icons.map((i) => [i.sizes, i.purpose]), [
+    ['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']
+  ]);
+});
+test('app icons are PNG files with the declared dimensions', () => {
+  const manifest = JSON.parse(readRoot('manifest.webmanifest'));
+  const icons = manifest.icons.map((i) => ({
+    file: i.src.replace('/calm-in-chaos/', ''),
+    size: Number(i.sizes.split('x')[0])
+  }));
+  icons.push({ file: 'img/apple-touch-icon.png', size: 180 });
+  icons.forEach(({ file, size }) => {
+    const data = fs.readFileSync(path.join(root, file));
+    assert.strictEqual(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', file);
+    assert.strictEqual(data.readUInt32BE(16), size, file);
+    assert.strictEqual(data.readUInt32BE(20), size, file);
+  });
+});
+
+const appPages = [];
+(function findPages(dir) {
+  fs.readdirSync(path.join(root, dir), { withFileTypes: true }).forEach((e) => {
+    const rel = dir ? dir + '/' + e.name : e.name;
+    if (e.isDirectory()) {
+      if (!['.git', 'node_modules', 'tests'].includes(e.name)) findPages(rel);
+    } else if (rel.endsWith('.html')) appPages.push(rel);
+  });
+})('');
+
+test('every HTML page links the local manifest and Apple touch icon', () => {
+  assert.ok(appPages.length >= 5);
+  appPages.forEach((page) => {
+    const html = readRoot(page);
+    const url = new URL('https://promirexy.github.io/calm-in-chaos/' + page);
+    [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'img/apple-touch-icon.png']].forEach(([rel, target]) => {
+      const tags = [...html.matchAll(new RegExp('<link rel="' + rel + '"[^>]*href="([^"]+)"[^>]*>', 'g'))];
+      assert.strictEqual(tags.length, 1, page + ': ' + rel);
+      assert.strictEqual(new URL(tags[0][1], url).href, 'https://promirexy.github.io/calm-in-chaos/' + target, page);
+    });
+  });
+});
+test('every HTML page keeps the strict CSP, allowing only same-origin manifests in addition', () => {
+  const expected = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'";
+  appPages.forEach((page) => {
+    const html = readRoot(page);
+    const policies = [...html.matchAll(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]+)"/g)];
+    assert.strictEqual(policies.length, 1, page);
+    assert.strictEqual(policies[0][1], expected, page);
+    const inline = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, '');
+    [...inline.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].forEach((m) => {
+      assert.match(m[1], /\bsrc="/, page);
+      assert.strictEqual(m[2].trim(), '', page);
+    });
+  });
+});
+test('offline cache includes every current page and asset and matches their contents', () => {
+  const sw = readRoot('sw.js');
+  assert.ok(sw === require('./update-offline-cache.js').replaceBlock(sw),
+    'Offline cache is out of date. Run: node tests/update-offline-cache.js');
+  appPages.forEach((page) => {
+    const url = '/calm-in-chaos/' + page.replace(/(^|\/)index\.html$/, '$1');
+    assert.ok(sw.includes("['" + url + "'"), 'not cached: ' + page);
+  });
+  assert.match(sw, /const CACHE_NAME = CACHE_PREFIX \+ '[a-f0-9]+'/);
+});
+test('homepage registers offline support with an external script that does not touch page data', () => {
+  const html = readRoot('index.html');
+  assert.strictEqual(html.split('<script src="js/offline.js"></script>').length - 1, 1);
+  const registration = readRoot('js/offline.js');
+  assert.match(registration, /navigator\.serviceWorker\.register\('\/calm-in-chaos\/sw\.js'/);
+  const vm = require('node:vm');
+  new vm.Script(readRoot('sw.js'));
+  new vm.Script(registration);
+  assert.doesNotMatch(registration + readRoot('sw.js'), /innerHTML|insertAdjacentHTML|localStorage|sessionStorage|document\.cookie|querySelector|getElementById/);
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed\n');

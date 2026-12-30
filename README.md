@@ -108,6 +108,25 @@ The site is just static files, so any static host works. There is nothing to bui
 
 Both options also let you connect your own domain later.
 
+## Install and use offline
+
+After opening the homepage once while online, the browser saves all pages, tools, styles, scripts and images for offline use. Only these static site files are saved; nothing you type or paste is stored. External trusted-tool links still need internet.
+
+* On Android or a computer, use the browser's **Install app** or **Add to Home screen** option.
+* On an iPhone or iPad, open the site in Safari and choose **Share**, then **Add to Home Screen**.
+
+The homepage starts the offline saving through `js/offline.js`. The report pages and the 404 page remain free of running scripts, and they are also saved for offline use.
+
+After changing, adding or removing any page or asset, run this before committing:
+
+```
+node tests/update-offline-cache.js
+```
+
+This updates the saved file list and the cache version in `sw.js`, so returning visitors get the new files and old saved copies are removed. The tests fail if this step is forgotten. Publishing still needs no build step.
+
+Offline support works on the published site and on a local server when the folder is served under `/calm-in-chaos/`. Opening `index.html` directly or serving the folder at the root of a local server still works for the normal website.
+
 ## Honest limits
 
 These tools are aids, not guarantees. They check formats, checksums and common scam patterns, and they explain a short list of well known contract calls. They cannot prove an address, message, link, approval or contract is safe, and they will miss new tricks. A clean result never means safe.

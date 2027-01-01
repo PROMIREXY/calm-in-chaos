@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://promirexy.github.io/calm-in-chaos/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://promirexy.github.io/calm-in-chaos/nostr-report/</loc>
@@ -15,5 +15,9 @@
   <url>
     <loc>https://promirexy.github.io/calm-in-chaos/butter-network-report/</loc>
     <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://promirexy.github.io/calm-in-chaos/portfolio/</loc>
+    <lastmod>2027-01-01</lastmod>
   </url>
 </urlset>

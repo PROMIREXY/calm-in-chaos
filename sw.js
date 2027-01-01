@@ -11,18 +11,18 @@
 const SCOPE = '/calm-in-chaos/';
 const CACHE_PREFIX = 'calm-in-chaos-';
 // BEGIN PRECACHE
-const CACHE_NAME = CACHE_PREFIX + '75992ae25571';
+const CACHE_NAME = CACHE_PREFIX + '3454b9ac010f';
 const PRECACHE = [
-  ['/calm-in-chaos/404.html', 'sha256-dyP+M4TlF9AB5yA4JSbo0P4ztex0a53yriQHI6U/ZHI='],
+  ['/calm-in-chaos/404.html', 'sha256-tr029O4yivdapmdB9yNPvT85OKEzlsJsyhp5l2lxLPY='],
   ['/calm-in-chaos/butter-network-report/', 'sha256-FHaGQgFgWLsL/Xox6mG6tHj3k5VaEOOavWlt+DrfVCM='],
-  ['/calm-in-chaos/css/report.css', 'sha256-I8qNQI33cOHduwaWIPKzUbN+Y5OOTyLtuOLyS5FXPlE='],
+  ['/calm-in-chaos/css/report.css', 'sha256-a1JAtprQ3m8SiL+KSu36POen+zhSYULh2hQTJTeSF/I='],
   ['/calm-in-chaos/css/style.css', 'sha256-jveSS/DjZsUyOAZWbKzMVZO+H/6g+Nc+QKh2qAXeRAo='],
   ['/calm-in-chaos/img/apple-touch-icon.png', 'sha256-pB9gFoADKLnr3HJtgB7EkN2/y6JF3g5SMwMBhJncIco='],
   ['/calm-in-chaos/img/icon-192.png', 'sha256-vdZvZjZysZE0HLJo/Da0Y/2Tksr0vPEriXVohInquzQ='],
   ['/calm-in-chaos/img/icon-512.png', 'sha256-rbFq53aBO4qqhVrW8H+ZHTZD/tO494s3M/qve2sUxxo='],
   ['/calm-in-chaos/img/icon-maskable-512.png', 'sha256-w8YavH1LTcQfam/rycUmdFSolTRpa5rhcYJ/Pp5S0XY='],
   ['/calm-in-chaos/img/og.png', 'sha256-MUTzuJxFp5vlXF4a8d947ffTJla47fEcqjfFHRvI/Ng='],
-  ['/calm-in-chaos/', 'sha256-eKoRacRIcdWk3bBkRHrxBB7pU4vn9/+5gR3wWXHOY+Y='],
+  ['/calm-in-chaos/', 'sha256-NXlyBICPjjccqoD+MFS+WJuyPnvUFndVapIZcGLeS3I='],
   ['/calm-in-chaos/js/address.js', 'sha256-M2obRx3710nS0WrosAiEeep58+iC4BSzKG0X+pU4JVM='],
   ['/calm-in-chaos/js/app.js', 'sha256-axR5Ef6Ua3q2QwYwnflundgDHs1w1vd+o5N2XQRiupw='],
   ['/calm-in-chaos/js/approval.js', 'sha256-v7IG+lIuQ/oX/KstbuoU0dUhT+bTUPl4cfaj/8TwtWQ='],
@@ -34,6 +34,7 @@ const PRECACHE = [
   ['/calm-in-chaos/js/sha256.js', 'sha256-maBBZr/TBsskxi+C92gNt/M4KXmxg5hZin0WlgXa3pc='],
   ['/calm-in-chaos/manifest.webmanifest', 'sha256-lliy0t32WU/yRSZaN0/aLoOA+/tdGbiysctfocCNZv4='],
   ['/calm-in-chaos/nostr-report/', 'sha256-PribVAjmf5PxeVj5SJqAO8acfp/rJJGDtmj8TS3G5LI='],
+  ['/calm-in-chaos/portfolio/', 'sha256-Sglh5I08P/hq8Dw6+118QZt9TrXA8O3QV90EWQCOd5o='],
   ['/calm-in-chaos/tac-bridge-report/', 'sha256-alyOAXOZuuoJhAM8iNIavh/v/aVcGE8jhde8C37ZjDU=']
 ];
 // END PRECACHE

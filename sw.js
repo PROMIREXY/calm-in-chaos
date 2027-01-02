@@ -11,7 +11,7 @@
 const SCOPE = '/calm-in-chaos/';
 const CACHE_PREFIX = 'calm-in-chaos-';
 // BEGIN PRECACHE
-const CACHE_NAME = CACHE_PREFIX + '3454b9ac010f';
+const CACHE_NAME = CACHE_PREFIX + '6ffcc42f8d84';
 const PRECACHE = [
   ['/calm-in-chaos/404.html', 'sha256-tr029O4yivdapmdB9yNPvT85OKEzlsJsyhp5l2lxLPY='],
   ['/calm-in-chaos/butter-network-report/', 'sha256-FHaGQgFgWLsL/Xox6mG6tHj3k5VaEOOavWlt+DrfVCM='],
@@ -34,7 +34,7 @@ const PRECACHE = [
   ['/calm-in-chaos/js/sha256.js', 'sha256-maBBZr/TBsskxi+C92gNt/M4KXmxg5hZin0WlgXa3pc='],
   ['/calm-in-chaos/manifest.webmanifest', 'sha256-lliy0t32WU/yRSZaN0/aLoOA+/tdGbiysctfocCNZv4='],
   ['/calm-in-chaos/nostr-report/', 'sha256-PribVAjmf5PxeVj5SJqAO8acfp/rJJGDtmj8TS3G5LI='],
-  ['/calm-in-chaos/portfolio/', 'sha256-Sglh5I08P/hq8Dw6+118QZt9TrXA8O3QV90EWQCOd5o='],
+  ['/calm-in-chaos/portfolio/', 'sha256-ALN6x2jxO8/1My5d5FbRzN/RaB53BEotuGOlVJZ1q/o='],
   ['/calm-in-chaos/tac-bridge-report/', 'sha256-alyOAXOZuuoJhAM8iNIavh/v/aVcGE8jhde8C37ZjDU=']
 ];
 // END PRECACHE

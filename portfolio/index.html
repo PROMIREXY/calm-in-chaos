@@ -57,6 +57,28 @@
     <section id="writing" aria-labelledby="writing-title">
       <h2 class="portfolio-heading" id="writing-title">Selected writing</h2>
 
+      <article class="card" aria-labelledby="relay-title">
+        <p class="portfolio-meta"><time datetime="2027-01-01">January 1, 2027</time> · Cross-chain settlement · Onchain trace</p>
+        <h3 id="relay-title">Relay: tracing 6,662 ETH out of a cross-chain depository</h3>
+        <p>Relay paused all chains on January 1, 2027 after a suspected exploit. It later estimated the loss at about $12 million, mostly solver capital, and said completed user swaps weren't affected. I followed a transaction at 07:20 UTC that called <code>RelayDepository</code> (<a href="https://etherscan.io/address/0x4cD00E387622C35bDDB9b4c962C136462338BC31" target="_blank" rel="noopener noreferrer"><code>0x4cD0…BC31</code></a>) and took 111.60 ETH plus about 645,190 in stablecoins. The stablecoins were swapped to ETH, and by 11:26 UTC I found 6,662 ETH in two wallets, <a href="https://etherscan.io/address/0xe3e665626c8826df31128d9a6db07350435c7e4d" target="_blank" rel="noopener noreferrer"><code>0xe3e6…7e4d</code></a> (858.81 ETH) and <a href="https://etherscan.io/address/0xe8d5f06f3b48468ce40a28b352c62bf925c311a6" target="_blank" rel="noopener noreferrer"><code>0xe8d5…11a6</code></a> (5,803.58 ETH), neither of which has sent a transaction. I also found a <a href="https://github.com/relayprotocol/relay-settlement/issues/2" target="_blank" rel="noopener noreferrer">GitHub issue from July 23, 2026</a> warning that a single key belonging to one allocator account (an externally owned account, or EOA) controlled withdrawals across more than 25 chains. That issue was closed on August 26, 2026 as not a bug because this was a documented trust assumption. Relay hasn't confirmed the root cause, so it remains unknown whether this earlier warning describes how the attacker got in.</p>
+        <div class="button-row">
+          <a class="btn primary" href="https://x.com/Promirexy/status/2138963341942927468" target="_blank" rel="noopener noreferrer">Original post on X</a>
+          <a class="btn" href="https://x.com/Promirexy/status/2139264084973359297" target="_blank" rel="noopener noreferrer">Onchain follow-up on X</a>
+          <a class="btn" href="https://etherscan.io/tx/0x3390071a8a519b63902abdd2bba708b1319e4422e71643379d66c5de57aff44a" target="_blank" rel="noopener noreferrer">Transaction on Etherscan</a>
+        </div>
+      </article>
+
+      <article class="card" aria-labelledby="bittensor-title">
+        <p class="portfolio-meta"><time datetime="2026-12-31">December 31, 2026</time> · Bittensor · Proof verification</p>
+        <h3 id="bittensor-title">Bittensor: forged proofs and a fix that shipped 15 days early</h3>
+        <p>I read Bittensor's full post mortem to understand how an attacker took control of user accounts on December 30. Using forged proofs made possible by a RISC Zero flaw disclosed on December 15, the attacker attached the same key to six accounts and drained 229,156.58 TAO (about $36M) from five of them. Of that amount, 70,161.30 TAO was recovered. The fix was available 15 days before the hack, but the usual security warnings didn't reach the Bittensor team in time, so my breakdown explains why the gap lasted and what builders can do to limit the damage when an account's ownership changes. An upstream security fix only protects you once you deploy it.</p>
+        <div class="button-row">
+          <a class="btn primary" href="https://x.com/Promirexy/status/2138911712346579269" target="_blank" rel="noopener noreferrer">Post mortem breakdown on X</a>
+          <a class="btn" href="https://x.com/Promirexy/status/2138189694085079376" target="_blank" rel="noopener noreferrer">First alert on X</a>
+          <a class="btn" href="https://www.linkedin.com/feed/update/urn:li:activity:7544700680377298944/" target="_blank" rel="noopener noreferrer">LinkedIn breakdown</a>
+        </div>
+      </article>
+
       <article class="card" aria-labelledby="butter-title">
         <p class="portfolio-meta"><time datetime="2026-12-24">December 24, 2026</time> · Cross-chain router · Solidity</p>
         <h3 id="butter-title">Butter Network Router V3: when an unchecked memory write bypasses security checks</h3>
